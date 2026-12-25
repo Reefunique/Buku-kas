@@ -3265,13 +3265,13 @@
             renderAdminAnggota();
         }
 
-        function buildWaReminderUrl(member, periodKey) {
+function buildWaReminderUrl(member, periodKey) {
             const waNum = formatWaNumber(member.noHp);
             if (!waNum) return '';
             const norm = normalizeInfoRekening(infoRekening);
             const shortPeriod = formatPeriodKeyToShort(periodKey);
             const nominal = formatRupiah(member.iuran);
-        
+
             const rekLines = [];
             if (norm.bank1 || norm.noRek1) {
                 const an1 = norm.atasNama1 ? ` a.n. ${norm.atasNama1}` : '';
@@ -3281,7 +3281,7 @@
                 const an2 = norm.atasNama2 ? ` a.n. ${norm.atasNama2}` : '';
                 rekLines.push(`• ${norm.bank2 || 'Rekening 2'}: ${norm.noRek2 || '-'}${an2}`);
             }
-        
+
             const msg = [
                 `Halo *${member.nama}*,`,
                 '',
@@ -3290,13 +3290,8 @@
                 '',
                 'Setelah transfer, mohon unggah bukti pembayaran melalui aplikasi *Buku Kas Modern*. Terima kasih!'
             ].join('\n');
-        
-            const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
-            const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
-            if (!win) {
-                window.location.href = waUrl; // Fallback jika pop-up diblokir browser/Android
-            }
-            return waUrl;
+
+            return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
         }
 
         function renderAdminAnggota() {
