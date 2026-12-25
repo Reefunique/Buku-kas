@@ -2893,33 +2893,56 @@
                         </button>`;
                 }
 
+             const tglDisplay = status === 'lunas'
+                    ? (periodData.tanggalBayar || member.tanggalDaftar || '-')
+                    : (member.tanggalDaftar || '-');
+
+                let primaryActionBtn = '';
+                if (status === 'lunas') {
+                    primaryActionBtn = `
+                        <button type="button" onclick="openKuitansiModal('${escapeHtml(member.id)}', '${escapeHtml(periodKey)}')" class="btn-kuitansi-cream px-3 py-1.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-invoice"></i> Kuitansi
+                        </button>`;
+                } else if (status === 'pending') {
+                    primaryActionBtn = `
+                        <button type="button" onclick="openTagihanModal('${escapeHtml(member.id)}', '${escapeHtml(periodKey)}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-receipt"></i> Detail
+                        </button>`;
+                } else {
+                    primaryActionBtn = `
+                        <button type="button" onclick="openBayarModal('${escapeHtml(member.id)}', '${escapeHtml(periodKey)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-xs transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-wallet"></i> ${hasAlasanTolak ? 'Bayar Ulang' : 'Bayar'}
+                        </button>`;
+                }
                 return `
                     <div class="border ${cardBorder} rounded-2xl p-4 flex flex-col justify-between gap-3 transition hover:shadow-md">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <button type="button" onclick="openMemberPinModal('${escapeHtml(member.id)}')" class="text-left group inline-flex items-center gap-1.5 font-extrabold text-slate-900 hover:text-emerald-700 text-sm transition" title="Klik untuk login PIN 6 digit">
                                     <span class="truncate">${escapeHtml(member.nama)}</span>
-                                    <i class="fa-solid fa-lock text-[10px] text-slate-300 group-hover:text-emerald-600 shrink-0"></i>
+                                    ${status === 'lunas' ? '' : '<i class="fa-solid fa-lock text-[10px] text-slate-300 group-hover:text-emerald-600 shrink-0"></i>'}
                                 </button>
                                 <span class="text-xs text-slate-500 block mt-0.5">Iuran: <strong class="text-slate-800">${formatRupiah(member.iuran)}</strong></span>
                             </div>
                             <div class="shrink-0 text-right">
                                 ${statusBadge}
-                                ${statusSubtext}
+                                ${status === 'lunas' ? '' : statusSubtext}
                             </div>
                         </div>
                         ${rejectionBox}
                         <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
-                            <button type="button" onclick="openMemberPinModal('${escapeHtml(member.id)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200/90 font-extrabold text-xs transition shrink-0">
-                                <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
-                                <span>Masuk</span>
-                            </button>
-                            <div class="flex items-center gap-1.5 shrink-0">${actionButtons}</div>
+                            <span class="text-[11px] text-slate-400 tabular-nums truncate">Tgl: ${escapeHtml(tglDisplay)}</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" onclick="openMemberPinModal('${escapeHtml(member.id)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 text-emerald-700 border border-emerald-200 font-bold text-xs transition shrink-0">
+                                    <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
+                                    <span>Masuk</span>
+                                </button>
+                                ${primaryActionBtn}
+                            </div>
                         </div>
                     </div>`;
             }).join('');
         }
-
         // ================= TRANSAKSI LIST =================
         function setFilterTipe(tipe) { activeTxFilter = tipe; renderBeranda(); }
         function sortTransaksiTerbaru(list) { return [...list].sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')) || String(b.id || '').localeCompare(String(a.id || ''), undefined, { numeric: true })); }
@@ -3105,7 +3128,7 @@
             activeRiwayatAnggotaId = null;
         }
 
-        function renderRiwayatAnggotaList() {
+          function renderRiwayatAnggotaList() {
             const member = dataAnggota.find(m => m.id === activeRiwayatAnggotaId);
             if (!member) return;
 
@@ -3135,7 +3158,11 @@
 
                 const subText = st === 'lunas'
                     ? `Dibayar: ${escapeHtml(pData.tanggalBayar || '-')}`
-                    : (st === 'pending' ? `Diajukan: ${escapeHtml(pData.tanggalDiajukan || '-')}` : 'Belum ada pembayaran');
+                    : (st === 'pending'
+                        ? `Diajukan: ${escapeHtml(pData.tanggalDiajukan || '-')}`
+                        : (pData.alasanTolak
+                            ? `Ditolak: ${escapeHtml(pData.alasanTolak)}`
+                            : `Nominal: ${formatRupiah(member.iuran)}`));
 
                 const hasBukti = Boolean(resolveBuktiUrl(getBuktiSource(member.id, pk)));
                 let rightButtons = '';
@@ -3145,9 +3172,15 @@
                             ${hasBukti ? `<button type="button" onclick="openBuktiLightbox('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-xl text-[11px] font-bold transition">Bukti</button>` : ''}
                             <button type="button" onclick="openKuitansiModal('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="btn-kuitansi-cream px-2.5 py-1 rounded-xl text-[11px] font-bold transition">Kuitansi</button>
                         </div>`;
-                } else if (st === 'pending' && hasBukti) {
+                } else if (st === 'pending') {
+                    rightButtons = hasBukti
+                        ? `<button type="button" onclick="openBuktiLightbox('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-xl text-[11px] font-bold transition shrink-0">Bukti</button>`
+                        : '';
+                } else {
                     rightButtons = `
-                        <button type="button" onclick="openBuktiLightbox('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-xl text-[11px] font-bold transition shrink-0">Bukti</button>`;
+                        <button type="button" onclick="closeRiwayatAnggotaModal(); openBayarModal('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3.5 py-1.5 rounded-xl text-[11px] font-bold transition shrink-0 shadow-2xs">
+                            Bayar
+                        </button>`;
                 }
 
                 return `
@@ -3157,7 +3190,7 @@
                                 <span class="text-xs font-extrabold text-slate-900">${escapeHtml(formatPeriodKeyToShort(pk))}</span>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${statusLabel}</span>
                             </div>
-                            <span class="text-[11px] text-slate-500 block mt-0.5">${subText}</span>
+                            <span class="text-[11px] ${pData.alasanTolak && st === 'belum' ? 'text-rose-600' : 'text-slate-500'} block mt-0.5">${subText}</span>
                         </div>
                         ${rightButtons}
                     </div>`;
@@ -3265,33 +3298,45 @@
             renderAdminAnggota();
         }
 
-function buildWaReminderUrl(member, periodKey) {
+            function kirimPengingatWa(memberId, periodKey) {
+            const member = dataAnggota.find(m => m.id === memberId);
+            if (!member) return;
             const waNum = formatWaNumber(member.noHp);
-            if (!waNum) return '';
-            const norm = normalizeInfoRekening(infoRekening);
-            const shortPeriod = formatPeriodKeyToShort(periodKey);
-            const nominal = formatRupiah(member.iuran);
+            if (!waNum) {
+                showToast('Nomor WhatsApp anggota belum tersedia.', 'error');
+                return;
+            }
+
+            const normRek = typeof normalizeInfoRekening === 'function'
+                ? normalizeInfoRekening(infoRekening)
+                : (infoRekening || {});
+            const targetPeriod = periodKey || getAdminTargetPeriodKey() || '';
+            const shortPeriod = typeof formatPeriodKeyToShort === 'function'
+                ? formatPeriodKeyToShort(targetPeriod)
+                : targetPeriod;
 
             const rekLines = [];
-            if (norm.bank1 || norm.noRek1) {
-                const an1 = norm.atasNama1 ? ` a.n. ${norm.atasNama1}` : '';
-                rekLines.push(`• ${norm.bank1 || 'Rekening 1'}: ${norm.noRek1 || '-'}${an1}`);
+            if (normRek.noRek1) {
+                rekLines.push(`- Rekening 1 (${normRek.bank1 || 'Bank 1'}): ${normRek.noRek1} (a.n. ${normRek.atasNama1 || '-'})`);
             }
-            if (norm.bank2 || norm.noRek2) {
-                const an2 = norm.atasNama2 ? ` a.n. ${norm.atasNama2}` : '';
-                rekLines.push(`• ${norm.bank2 || 'Rekening 2'}: ${norm.noRek2 || '-'}${an2}`);
+            if (normRek.noRek2) {
+                rekLines.push(`- Rekening 2 (${normRek.bank2 || 'Bank 2'}): ${normRek.noRek2} (a.n. ${normRek.atasNama2 || '-'})`);
             }
 
             const msg = [
                 `Halo *${member.nama}*,`,
                 '',
-                `Mengingatkan untuk pembayaran iuran kas periode *${shortPeriod}* sebesar *${nominal}* belum tercatat lunas.`,
+                `Mengingatkan untuk pembayaran iuran kas periode *${shortPeriod}* sebesar *${formatRupiah(member.iuran)}* belum tercatat lunas.`,
                 ...(rekLines.length ? ['', 'Pembayaran dapat ditransfer ke:', ...rekLines] : []),
                 '',
                 'Setelah transfer, mohon unggah bukti pembayaran melalui aplikasi *Buku Kas Modern*. Terima kasih!'
             ].join('\n');
 
-            return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+            const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+            const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+            if (!win) {
+                window.location.href = waUrl; // Fallback jika pop-up diblokir browser/Android
+            }
         }
 
         function renderAdminAnggota() {
@@ -3330,25 +3375,24 @@ function buildWaReminderUrl(member, periodKey) {
                 const pData = (m.periods && m.periods[periodKey]) || {};
                 const st = pData.status || pData.statusBayar || 'belum';
                 const hasBukti = Boolean(resolveBuktiUrl(getBuktiSource(m.id, periodKey)));
-                const waUrl = buildWaReminderUrl(m, periodKey);
+                const hasWa = Boolean(formatWaNumber(m.noHp));
                 const phoneDisplay = getDisplayPhoneNumber(m);
 
                 let statusBoxHtml = '';
                 if (st === 'lunas') {
                     statusBoxHtml = `
-                        <div class="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-3 space-y-2.5">
-                            <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                                <i class="fa-solid fa-circle-check text-emerald-600"></i>
-                                <span>Lunas (${escapeHtml(shortPeriod)}${pData.tanggalBayar ? ` · ${escapeHtml(pData.tanggalBayar)}` : ''})</span>
+                        <div class="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-3 flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-700 min-w-0">
+                                <i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
+                                <span class="leading-tight">Lunas (${escapeHtml(shortPeriod)}${pData.tanggalBayar ? ` · ${escapeHtml(pData.tanggalBayar)}` : ''})</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <button type="button" onclick="openKuitansiModal('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="btn-kuitansi-cream py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-file-invoice text-[11px]"></i>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="openKuitansiModal('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="btn-kuitansi-cream py-1.5 px-2.5 rounded-xl font-bold text-[11px] transition flex items-center gap-1">
+                                    <i class="fa-solid fa-file-invoice text-[10px]"></i>
                                     <span>Kuitansi</span>
                                 </button>
-                                <button type="button" onclick="batalkanLunas('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 border border-rose-200 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-rotate-left text-[11px]"></i>
-                                    <span>Batalkan</span>
+                                <button type="button" onclick="batalkanLunas('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-white hover:bg-rose-50 active:scale-95 text-rose-600 border border-rose-200 py-1.5 px-2.5 rounded-xl font-bold text-[11px] transition">
+                                    Batalkan
                                 </button>
                             </div>
                         </div>`;
@@ -3382,14 +3426,14 @@ function buildWaReminderUrl(member, periodKey) {
                             </div>
                             <div class="grid grid-cols-2 gap-2">
                                 <button type="button" onclick="verifikasiLunas('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-2xs">
-                                    <i class="fa-solid fa-check text-[11px]"></i>
+                                    <i class="fa-solid fa-check-double text-[11px]"></i>
                                     <span>Tandai Lunas</span>
                                 </button>
-                                ${waUrl
-                                    ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-2xs">
+                                ${hasWa
+                                    ? `<button type="button" onclick="kirimPengingatWa('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-2xs">
                                         <i class="fa-brands fa-whatsapp text-sm"></i>
                                         <span>Ingatkan WA</span>
-                                       </a>`
+                                       </button>`
                                     : `<button type="button" disabled class="bg-slate-200 text-slate-400 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed">
                                         <i class="fa-brands fa-whatsapp text-sm"></i>
                                         <span>No. Kosong</span>
