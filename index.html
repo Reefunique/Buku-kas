@@ -2474,10 +2474,22 @@
             document.addEventListener('visibilitychange', () => { if (!document.hidden && !isMutating && !isSyncInFlight) { nextRetryTimestamp = 0; fetchAllFromSheet(true, false); } });
             window.addEventListener('online', () => { nextRetryTimestamp = 0; consecutiveSyncFailures = 0; fetchAllFromSheet(false, true); });
             setInterval(() => {
-                if (isAdminAuthenticated && Date.now() >= adminSessionExpiresAt) clearAdminSession('Sesi admin habis.');
-                if (isAdminSessionValid() && (adminSessionExpiresAt - Date.now()) < (5 * 60 * 1000)) callAppsScriptPost({ action: 'extendSession' }, { maxRetries: 1 }).catch(() => {});
-            }, 30000);
-        });
+              if (isAdminAuthenticated && Date.now() >= adminSessionExpiresAt) clearAdminSession('Sesi admin habis.');
+              if (isAdminSessionValid() && (adminSessionExpiresAt - Date.now()) < (5 * 60 * 1000)) callAppsScriptPost({ action: 'extendSession' }, { maxRetries: 1 }).catch(() => {});
+          }, 30000);
+
+          try {
+              const savedMemberId = sessionStorage.getItem('buku_kas_member_id');
+              if (savedMemberId) {
+                  loggedInMemberId = savedMemberId;
+                  setTimeout(() => {
+                      if (dataAnggota.some(m => m.id === savedMemberId)) {
+                          openMemberDashboardModal(savedMemberId);
+                      }
+                  }, 400);
+              }
+          } catch (e) {}
+      });
 
         function populateAdminRekeningForm() {
             const norm = normalizeInfoRekening(infoRekening);
