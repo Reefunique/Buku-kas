@@ -3271,24 +3271,32 @@
             const norm = normalizeInfoRekening(infoRekening);
             const shortPeriod = formatPeriodKeyToShort(periodKey);
             const nominal = formatRupiah(member.iuran);
-
-            let rekLines = [];
+        
+            const rekLines = [];
             if (norm.bank1 || norm.noRek1) {
-                rekLines.push(`• ${norm.bank1 || 'Rekening 1'}: ${norm.noRek1 || '-'}${norm.atasNama1 ? ` a.n. ${norm.atasNama1}` : ''}`);
+                const an1 = norm.atasNama1 ? ` a.n. ${norm.atasNama1}` : '';
+                rekLines.push(`• ${norm.bank1 || 'Rekening 1'}: ${norm.noRek1 || '-'}${an1}`);
             }
             if (norm.bank2 || norm.noRek2) {
-                rekLines.push(`• ${norm.bank2 || 'Rekening 2'}: ${norm.noRek2 || '-'}${norm.atasNama2 ? ` a.n. ${norm.atasNama2}` : ''}`);
+                const an2 = norm.atasNama2 ? ` a.n. ${norm.atasNama2}` : '';
+                rekLines.push(`• ${norm.bank2 || 'Rekening 2'}: ${norm.noRek2 || '-'}${an2}`);
             }
-
-            const msg =
+        
+            const msg = [
                 `Halo *${member.nama}*,`,
-                  '',
-                  `Mengingatkan untuk pembayaran iuran kas periode *${shortPeriod}* sebesar *${formatRupiah(member.iuran)}* belum tercatat lunas.`,
-                  ...(rekLines.length ? ['', 'Pembayaran dapat ditransfer ke:', ...rekLines] : []),
-                  '',
-                  'Setelah transfer, mohon unggah bukti pembayaran melalui aplikasi *Buku Kas Modern*. Terima kasih!'
-
-            return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+                '',
+                `Mengingatkan untuk pembayaran iuran kas periode *${shortPeriod}* sebesar *${nominal}* belum tercatat lunas.`,
+                ...(rekLines.length ? ['', 'Pembayaran dapat ditransfer ke:', ...rekLines] : []),
+                '',
+                'Setelah transfer, mohon unggah bukti pembayaran melalui aplikasi *Buku Kas Modern*. Terima kasih!'
+            ].join('\n');
+        
+            const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+            const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+            if (!win) {
+                window.location.href = waUrl; // Fallback jika pop-up diblokir browser/Android
+            }
+            return waUrl;
         }
 
         function renderAdminAnggota() {
