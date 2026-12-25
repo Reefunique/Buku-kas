@@ -1990,10 +1990,11 @@
         }
 
         function openMemberDashboardModal(memberId) {
-            const member = dataAnggota.find(m => m.id === memberId);
-            if (!member) return;
-            loggedInMemberId = memberId;
-            const periodKey = getCurrentPeriodKey();
+          const member = dataAnggota.find(m => m.id === memberId);
+          if (!member) return;
+          loggedInMemberId = memberId;
+          try { sessionStorage.setItem('buku_kas_member_id', String(memberId)); } catch (e) {}
+          const periodKey = getCurrentPeriodKey();
             const shortPeriod = formatPeriodKeyToShort(periodKey);
             const pData = (member.periods && member.periods[periodKey]) ? member.periods[periodKey] : {};
             const status = pData.status || pData.statusBayar || 'belum';
@@ -2038,7 +2039,12 @@
         }
 
         function closeMemberDashboardModal() { document.getElementById('memberDashboardModal').classList.add('hidden'); }
-        function logoutMember() { loggedInMemberId = null; closeMemberDashboardModal(); showToast('Berhasil keluar dari akun anggota.', 'info'); }
+        function logoutMember() {
+          loggedInMemberId = null;
+          try { sessionStorage.removeItem('buku_kas_member_id'); } catch (e) {}
+          closeMemberDashboardModal();
+          showToast('Berhasil keluar dari akun anggota.', 'info');
+      }
 
         function openChangeMemberPinModal(memberId, isForgotMode = false) {
             const targetId = memberId || activeMemberPinTargetId || loggedInMemberId;
