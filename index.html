@@ -78,16 +78,16 @@
             transition: opacity 0.45s ease, visibility 0.45s ease;
         }
         .splash-logo-wrap {
-            width: 136px;
-            height: 136px;
-            border-radius: 34px;
-            background: rgba(255, 255, 255, 0.16);
-            border: 1.5px solid rgba(255, 255, 255, 0.32);
+            width: 142px;
+            height: 142px;
+            border-radius: 36px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
             backdrop-filter: blur(12px);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 12px;
+            padding: 16px;
             box-shadow: 0 24px 48px rgba(15, 23, 42, 0.35);
             animation: pulseLogo 1.4s ease-in-out infinite;
         }
@@ -195,16 +195,17 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col pb-24 md:pb-6">
 
-    <!-- SPLASH SCREEN -->
+   <!-- SPLASH SCREEN -->
     <div id="splash-screen">
         <div class="splash-logo-wrap">
             <img src="./logo-bukukas modren.png" alt="Logo Buku Kas Modern" class="splash-logo" onerror="this.style.display='none'; this.parentElement.innerHTML=document.getElementById('splashWalletSvgFallback').innerHTML;" />
         </div>
         <template id="splashWalletSvgFallback">
-            <svg viewBox="0 0 64 64" class="w-16 h-16 drop-shadow-sm" aria-hidden="true">
-                <rect x="8" y="14" width="48" height="36" rx="9" fill="#FFA43B"/>
-                <path d="M12 22h36a4 4 0 0 1 0 8H12z" fill="#FF8A1E"/>
-                <circle cx="45" cy="34" r="3.5" fill="#1E5B94"/>
+            <svg viewBox="0 0 120 120" class="w-24 h-24" aria-hidden="true">
+                <!-- Flap / lipatan atas dompet -->
+                <path d="M24 38 C24 31.5 29.5 26 36 26 H86 C90.4 26 94 29.6 94 34 C94 38.4 90.4 42 86 42 H38 V47 H24 Z" fill="#FFA43B"/>
+                <!-- Badan utama dompet + lubang kancing (evenodd) -->
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M24 46 H84 C90.6 46 96 51.4 96 58 V84 C96 90.6 90.6 96 84 96 H36 C29.4 96 24 90.6 24 84 Z M78 66 A5.5 5.5 0 1 0 78 77 A5.5 5.5 0 1 0 78 66 Z" fill="#FFA43B"/>
             </svg>
         </template>
         <p class="splash-title">BUKU KAS MODERN</p>
