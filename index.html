@@ -2989,13 +2989,27 @@
         function openBuktiLightbox(memberId, periodKey) {
             const member = dataAnggota.find(m => m.id === memberId);
             const url = resolveBuktiUrl(getBuktiSource(memberId, periodKey));
-            if (!member || !url || !isSafeImageUrl(url)) { showToast('Bukti foto belum tersedia.', 'info'); return; }
+            if (!member || !url || !isSafeImageUrl(url)) {
+                showToast('Bukti foto belum tersedia.', 'info');
+                return;
+            }
             document.getElementById('lightboxTitle').innerText = `${member.nama} • ${formatPeriodKeyToShort(periodKey)}`;
             const fileId = extractGoogleDriveFileId(url);
             const src = fileId ? `https://lh3.googleusercontent.com/d/${fileId}=w1200` : url;
-            document.getElementById('lightboxImgContainer').innerHTML = `<img src="${escapeHtml(src)}" referrerpolicy="no-referrer" class="max-h-[62vh] w-auto rounded-2xl object-contain shadow-lg" alt="Bukti Transfer">`;
-            document.getElementById('lightboxFooter').innerHTML = `<button type="button" onclick="closeBuktiLightbox()" class="ml-auto bg-slate-800 hover:bg-slate-900 text-white font-semibold px-4 py-2 rounded-xl transition">Tutup</button>`;
-            const lb = document.getElementById('buktiLightboxModal'); lb.style.display = 'flex'; lb.classList.remove('hidden');
+            const fallbackSrc = fileId ? `https://drive.google.com/uc?export=view&id=${fileId}` : url;
+
+            document.getElementById('lightboxImgContainer').innerHTML = `
+                <img src="${escapeHtml(src)}"
+                     onerror="this.onerror=null; this.src='${escapeHtml(fallbackSrc)}';"
+                     referrerpolicy="no-referrer"
+                     class="max-h-[62vh] w-auto rounded-2xl object-contain shadow-lg"
+                     alt="Bukti Transfer">`;
+            document.getElementById('lightboxFooter').innerHTML = `
+                <button type="button" onclick="closeBuktiLightbox()" class="ml-auto bg-slate-800 hover:bg-slate-900 text-white font-semibold px-4 py-2 rounded-xl transition">Tutup</button>`;
+
+            const lb = document.getElementById('buktiLightboxModal');
+            lb.style.display = 'flex';
+            lb.classList.remove('hidden');
         }
         function closeBuktiLightbox() { const lb = document.getElementById('buktiLightboxModal'); lb.style.display = 'none'; lb.classList.add('hidden'); }
         function openTagihanModal(memberId, customPeriodKey = null) {
@@ -3262,6 +3276,31 @@
 
             activeKuitansiText = `KUITANSI LUNAS - BUKU KAS MODERN\nNo: ${noKuitansi}\nNama: ${member.nama}\nUntuk: Iuran Kas ${formatPeriodKeyToShort(periodKey)}\nNominal: ${formatRupiah(member.iuran)}\nTanggal Lunas: ${pData.tanggalBayar || '-'}\nStatus: LUNAS`;
             document.getElementById('kuitansiModal').classList.remove('hidden');
+        }
+
+        function closeKuitansiModal() {
+            const modal = document.getElementById('kuitansiModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function copyKuitansiTeks() {
+            if (!activeKuitansiText) {
+                showToast('Teks kuitansi belum tersedia.', 'error');
+                return;
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(activeKuitansiText)
+                    .then(() => showToast('Teks kuitansi berhasil disalin!', 'success'))
+                    .catch(() => showToast('Gagal menyalin teks kuitansi.', 'error'));
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = activeKuitansiText;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('Teks kuitansi berhasil disalin!', 'success');
+            }
         }
 
         // ================= PANEL ADMIN =================
@@ -3543,13 +3582,32 @@
             const anggotaId = document.getElementById('tolakAnggotaId').value;
             const periodKey = document.getElementById('tolakPeriodKey').value;
             const alasan = document.getElementById('inputAlasanTolak').value.trim();
-            const m = dataAnggota.find(a => a.id === anggotaId); if (!m) return;
+            const m = dataAnggota.find(a => a.id === anggotaId);
+            if (!m) return;
+
             await withActionLock('tolak_konf', 'btnSubmitTolak', async () => {
                 if (!m.periods) m.periods = {};
-                m.periods[periodKey] = { ...m.periods[periodKey], status: 'belum', alasanTolak: alasan };
-                closeTolakModal(); saveLocalCacheAndRender();
-                const res = await callAppsScriptPost({ action: 'tolakKonfirmasi', anggotaId, periodKey, alasan });
-                if (res && (res.status === 'ok' || res.status === 'success')) showToast('Pengajuan ditolak.', 'info');
+                delete buktiFotoMemory[`${anggotaId}_${periodKey}`];
+                m.periods[periodKey] = {
+                    ...m.periods[periodKey],
+                    status: 'belum',
+                    tanggalDiajukan: '',
+                    buktiFoto: '',
+                    alasanTolak: alasan
+                };
+
+                closeTolakModal();
+                saveLocalCacheAndRender({ force: true });
+
+                const res = await callAppsScriptPost({
+                    action: 'tolakKonfirmasi',
+                    anggotaId,
+                    periodKey,
+                    alasan
+                });
+                if (res && (res.status === 'ok' || res.status === 'success')) {
+                    showToast('Pengajuan ditolak & bukti transfer dihapus.', 'info');
+                }
             });
         }
         function openModalTambahAnggota() { document.getElementById('modalAnggotaTitle').innerText = 'Tambah Anggota Baru'; document.getElementById('anggotaEditId').value = ''; document.getElementById('anggotaNama').value = ''; document.getElementById('anggotaHp').value = ''; document.getElementById('anggotaIuran').value = '25000'; document.getElementById('anggotaTanggal').value = new Date().toISOString().split('T')[0]; document.getElementById('anggotaPin').value = '123456'; document.getElementById('anggotaStatusAktif').value = 'aktif'; document.getElementById('anggotaModal').classList.remove('hidden'); }
