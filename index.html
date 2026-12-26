@@ -198,8 +198,15 @@
     <!-- SPLASH SCREEN -->
     <div id="splash-screen">
         <div class="splash-logo-wrap">
-            <img src="./logo-bukukas modren.png" alt="Logo Buku Kas Modern" class="splash-logo" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fa-solid fa-wallet text-5xl text-white\'></i>';" />
+            <img src="./logo-bukukas modren.png" alt="Logo Buku Kas Modern" class="splash-logo" onerror="this.style.display='none'; this.parentElement.innerHTML=document.getElementById('splashWalletSvgFallback').innerHTML;" />
         </div>
+        <template id="splashWalletSvgFallback">
+            <svg viewBox="0 0 64 64" class="w-16 h-16 drop-shadow-sm" aria-hidden="true">
+                <rect x="8" y="14" width="48" height="36" rx="9" fill="#FFA43B"/>
+                <path d="M12 22h36a4 4 0 0 1 0 8H12z" fill="#FF8A1E"/>
+                <circle cx="45" cy="34" r="3.5" fill="#1E5B94"/>
+            </svg>
+        </template>
         <p class="splash-title">BUKU KAS MODERN</p>
         <p class="splash-subtitle">Pengelolaan Kas &amp; Tagihan Transparan</p>
     </div>
