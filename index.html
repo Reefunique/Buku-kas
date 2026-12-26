@@ -2958,7 +2958,16 @@
                     </div>`;
             }).join('');
         }
-        // ================= TRANSAKSI LIST =================
+       // ================= TRANSAKSI LIST =================
+        function sortTransaksiTerbaru(list) {
+            return [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+                const dateA = String(a.tanggal || '');
+                const dateB = String(b.tanggal || '');
+                if (dateB !== dateA) return dateB.localeCompare(dateA);
+                return String(b.id || '').localeCompare(String(a.id || ''));
+            });
+        }
+
         function setFilterTipe(tipe) {
             activeTxFilter = tipe;
             const map = {
@@ -2973,6 +2982,38 @@
                     : 'px-3 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition';
             });
             renderBeranda();
+        }
+
+        function renderTransaksiBeranda(filteredTx) {
+            const tbody = document.getElementById('transaksiBerandaBody');
+            if (!tbody) return;
+
+            let list = sortTransaksiTerbaru(filteredTx);
+            if (activeTxFilter !== 'semua') {
+                list = list.filter(tx => tx.tipe === activeTxFilter);
+            }
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-slate-400">Belum ada transaksi untuk filter ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(tx => {
+                const isMasuk = tx.tipe === 'pemasukan';
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-3 font-medium whitespace-nowrap">${escapeHtml(tx.tanggal || '-')}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${isMasuk ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                ${escapeHtml(tx.kategori || (isMasuk ? 'Pemasukan' : 'Pengeluaran'))}
+                            </span>
+                        </td>
+                        <td class="p-3 text-slate-600 max-w-xs truncate">${escapeHtml(tx.keterangan || '-')}</td>
+                        <td class="p-3 text-right font-bold whitespace-nowrap ${isMasuk ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${isMasuk ? '+' : '-'} ${formatRupiah(tx.nominal)}
+                        </td>
+                    </tr>`;
+            }).join('');
         }
 
         // ================= BUKTI, TAGIHAN, BAYAR, RIWAYAT, KUITANSI =================
