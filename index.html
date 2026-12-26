@@ -1724,7 +1724,7 @@
 
         const ADMIN_ONLY_ACTIONS = new Set([
             'extendSession', 'changePin', 'saveTransaksi', 'deleteTransaksi',
-            'deleteAnggota', 'hapusBukti', 'saveMetodePembayaran', 'saveMetode',
+            'saveAnggota', 'deleteAnggota', 'hapusBukti', 'saveMetodePembayaran', 'saveMetode',
             'deleteMetodePembayaran', 'deleteMetode', 'saveSaldoKas', 'saveKasAwal',
             'verifikasiPembayaran', 'tolakKonfirmasi', 'batalLunas', 'tandaiLunas'
         ]);
@@ -2620,8 +2620,17 @@
                 adminAnggotaFilterActive = true; adminAnggotaFilterYear = tempPickerYear; adminAnggotaFilterMonth = tempPickerMonth;
                 updateAdminAnggotaFilterDisplay(); lastRenderedSnapshotSig = ''; renderAdminAnggota(); toggleMonthPickerModal(); return;
             }
-            selectedYear = tempPickerYear; selectedMonth = tempPickerMonth; berandaFilterActive = true; filterStartDate = ''; filterEndDate = '';
-            updateMonthDisplay(); lastRenderedSnapshotSig = ''; renderBeranda(); toggleMonthPickerModal();
+            selectedYear = tempPickerYear;
+            selectedMonth = tempPickerMonth;
+            berandaFilterActive = true;
+            filterStartDate = '';
+            filterEndDate = '';
+            const s = document.getElementById('filterStartDate'); if (s) s.value = '';
+            const e = document.getElementById('filterEndDate'); if (e) e.value = '';
+            updateMonthDisplay();
+            lastRenderedSnapshotSig = '';
+            renderBeranda();
+            toggleMonthPickerModal();
         }
         function updateAdminAnggotaFilterDisplay() {
             const l = document.getElementById('adminAnggotaPeriodeLabel');
@@ -3623,20 +3632,42 @@
             }).join('');
         }
         async function verifikasiLunas(memberId, periodKey) {
-            const m = dataAnggota.find(a => a.id === memberId); if (!m) return;
-            const todayIso = new Date().toISOString().split('T')[0];
-            if (!m.periods) m.periods = {};
-            m.periods[periodKey] = { ...m.periods[periodKey], status: 'lunas', tanggalBayar: todayIso, alasanTolak: '' };
-            saveLocalCacheAndRender();
-            const res = await callAppsScriptPost({ action: 'verifikasiPembayaran', anggotaId: memberId, periodKey, tanggalBayar: todayIso });
-            if (res && (res.status === 'ok' || res.status === 'success')) showToast(`${m.nama} ditandai Lunas!`, 'success');
+            const m = dataAnggota.find(a => a.id === memberId);
+            if (!m) return;
+            await withActionLock(`verifikasi_${memberId}_${periodKey}`, null, async () => {
+                const todayIso = new Date().toISOString().split('T')[0];
+                if (!m.periods) m.periods = {};
+                const prevPeriod = m.periods[periodKey] ? { ...m.periods[periodKey] } : null;
+                m.periods[periodKey] = { ...m.periods[periodKey], status: 'lunas', tanggalBayar: todayIso, alasanTolak: '' };
+                saveLocalCacheAndRender({ force: true });
+                const res = await callAppsScriptPost(
+                    { action: 'verifikasiPembayaran', anggotaId: memberId, periodKey, tanggalBayar: todayIso },
+                    { rollbackFn: () => { if (prevPeriod) m.periods[periodKey] = prevPeriod; else delete m.periods[periodKey]; } }
+                );
+                if (res && (res.status === 'ok' || res.status === 'success')) {
+                    showToast(`${m.nama} ditandai Lunas!`, 'success');
+                }
+            });
         }
         async function batalkanLunas(memberId, periodKey) {
             if (!confirm('Batalkan status lunas anggota ini?')) return;
-            const m = dataAnggota.find(a => a.id === memberId); if (!m) return;
-            if (m.periods && m.periods[periodKey]) { m.periods[periodKey].status = 'belum'; m.periods[periodKey].tanggalBayar = ''; }
-            saveLocalCacheAndRender();
-            await callAppsScriptPost({ action: 'batalLunas', anggotaId: memberId, periodKey });
+            const m = dataAnggota.find(a => a.id === memberId);
+            if (!m) return;
+            await withActionLock(`batal_${memberId}_${periodKey}`, null, async () => {
+                const prevPeriod = (m.periods && m.periods[periodKey]) ? { ...m.periods[periodKey] } : null;
+                if (m.periods && m.periods[periodKey]) {
+                    m.periods[periodKey].status = 'belum';
+                    m.periods[periodKey].tanggalBayar = '';
+                }
+                saveLocalCacheAndRender({ force: true });
+                const res = await callAppsScriptPost(
+                    { action: 'batalLunas', anggotaId: memberId, periodKey },
+                    { rollbackFn: () => { if (prevPeriod) m.periods[periodKey] = prevPeriod; } }
+                );
+                if (res && (res.status === 'ok' || res.status === 'success')) {
+                    showToast(`Status lunas ${m.nama} dibatalkan.`, 'info');
+                }
+            });
         }
         function openTolakModal(memberId, periodKey) {
             const m = dataAnggota.find(a => a.id === memberId); if (!m) return;
@@ -3656,7 +3687,11 @@
 
             await withActionLock('tolak_konf', 'btnSubmitTolak', async () => {
                 if (!m.periods) m.periods = {};
-                delete buktiFotoMemory[`${anggotaId}_${periodKey}`];
+                const memKey = `${anggotaId}_${periodKey}`;
+                const prevPeriodData = m.periods[periodKey] ? { ...m.periods[periodKey] } : null;
+                const prevMemBukti = buktiFotoMemory[memKey];
+
+                delete buktiFotoMemory[memKey];
                 m.periods[periodKey] = {
                     ...m.periods[periodKey],
                     status: 'belum',
@@ -3673,9 +3708,15 @@
                     anggotaId,
                     periodKey,
                     alasan
+                }, {
+                    rollbackFn: () => {
+                        if (prevPeriodData) m.periods[periodKey] = prevPeriodData;
+                        else delete m.periods[periodKey];
+                        if (prevMemBukti !== undefined) buktiFotoMemory[memKey] = prevMemBukti;
+                    }
                 });
                 if (res && (res.status === 'ok' || res.status === 'success')) {
-                    showToast('Pengajuan ditolak & bukti transfer dihapus.', 'info');
+                    showToast('Pengajuan ditolak & bukti transfer dikosongkan.', 'info');
                 }
             });
         }
@@ -3721,11 +3762,30 @@
         function hapusInfoRekening(idx) { if (idx === 2) { document.getElementById('inputNamaBank2').value = ''; document.getElementById('inputNoRek2').value = ''; document.getElementById('inputAtasNama2').value = ''; } else { document.getElementById('inputNamaBank1').value = ''; document.getElementById('inputNoRek1').value = ''; document.getElementById('inputAtasNama1').value = ''; } syncAdminRekPreview(); }
         async function handleSaveInfoRekening(e) {
             e.preventDefault();
-            const rek = { bank1: document.getElementById('inputNamaBank1').value.trim(), noRek1: document.getElementById('inputNoRek1').value.trim(), atasNama1: document.getElementById('inputAtasNama1').value.trim(), bank2: document.getElementById('inputNamaBank2').value.trim(), noRek2: document.getElementById('inputNoRek2').value.trim(), atasNama2: document.getElementById('inputAtasNama2').value.trim(), waBendahara: document.getElementById('inputWaBendahara').value.trim() };
+            const bank1 = document.getElementById('inputNamaBank1').value.trim();
+            const noRek1 = document.getElementById('inputNoRek1').value.trim();
+            const atasNama1 = document.getElementById('inputAtasNama1').value.trim();
+            const bank2 = document.getElementById('inputNamaBank2').value.trim();
+            const noRek2 = document.getElementById('inputNoRek2').value.trim();
+            const atasNama2 = document.getElementById('inputAtasNama2').value.trim();
+            const waBendahara = document.getElementById('inputWaBendahara').value.trim();
+
+            if (!bank1 || !noRek1 || !atasNama1) {
+                showToast('Bank, Nomor Rekening, dan Atas Nama Rekening 1 wajib diisi!', 'error');
+                return;
+            }
+            const rek = { bank1, noRek1, atasNama1, bank2, noRek2, atasNama2, waBendahara };
+            const prevRek = { ...infoRekening };
             await withActionLock('save_rek', 'btnSimpanRekening', async () => {
-                infoRekening = normalizeInfoRekening(rek); saveLocalCacheAndRender();
-                const res = await callAppsScriptPost({ action: 'saveMetodePembayaran', rekening: rek });
-                if (res && (res.status === 'ok' || res.status === 'success')) showToast('Info rekening disimpan!', 'success');
+                infoRekening = normalizeInfoRekening(rek);
+                saveLocalCacheAndRender({ force: true });
+                const res = await callAppsScriptPost(
+                    { action: 'saveMetodePembayaran', rekening: rek },
+                    { rollbackFn: () => { infoRekening = prevRek; } }
+                );
+                if (res && (res.status === 'ok' || res.status === 'success')) {
+                    showToast('Info rekening disimpan!', 'success');
+                }
             });
         }
         function handleUnduhExcelRekap(btnEl) { unduhExcelAdmin('rekap', String(selectedYear || getCurrentRealYear()), '', btnEl); }
@@ -3749,7 +3809,12 @@
 
         // ================= UTILITIES =================
         function formatRupiah(num) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(num) || 0); }
-        function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+        function escapeHtml(str) {
+                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+            function escapeJs(str) {
+                return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\n/g, ' ').replace(/\r/g, '');
+            }
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer'); if (!container) return;
             const toast = document.createElement('div');
