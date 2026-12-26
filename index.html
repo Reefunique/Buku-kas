@@ -7,6 +7,10 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com;">
     <title>Buku Kas Modern</title>
 
+    <!-- Chart.js & SheetJS tidak memblokir loading awal -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+    
     <link rel="icon" type="image/png" href="./logo-bukukas modren.png" />
     <link rel="apple-touch-icon" href="./logo-bukukas modren.png" />
     <link rel="manifest" href="./manifest.json" />
@@ -1712,7 +1716,7 @@
         const PIN_FAIL_STORAGE_KEY = 'buku_kas_pin_fail_count';
         const MAX_PIN_ATTEMPTS_CLIENT = 3;
         const PIN_LOCKOUT_DURATION_MS = 5 * 60 * 1000;
-        const POLL_INTERVAL_MS = 6000;
+        const POLL_INTERVAL_MS = 30000; // Ubah dari 6000 ke 30000 (30 detik)
 
         const MEMBER_PIN_FAIL_PREFIX = 'buku_kas_member_fail_';
         const MEMBER_PIN_LOCKOUT_PREFIX = 'buku_kas_member_lock_';
@@ -2781,8 +2785,32 @@
                 legendEl.innerHTML = `<div class="flex items-center justify-between gap-2 text-xs text-slate-500 py-2"><span>Belum ada transaksi periode ini</span><span class="font-semibold">0.0%</span></div>`;
             }
 
-            if (donutChartInstance) donutChartInstance.destroy();
-            donutChartInstance = new Chart(donutCanvas.getContext('2d'), { type: 'doughnut', data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 2, borderColor: '#ffffff' }] }, options: { responsive: true, maintainAspectRatio: true, animation: false, cutout: '64%', plugins: { legend: { display: false } } } });
+            if (donutChartInstance) {
+                donutChartInstance.data.labels = labels;
+                donutChartInstance.data.datasets[0].data = values;
+                donutChartInstance.data.datasets[0].backgroundColor = colors;
+                donutChartInstance.update('none');
+            } else {
+                donutChartInstance = new Chart(donutCanvas.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: colors,
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        animation: false,
+                        cutout: '64%',
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
 
             const mMasuk = new Array(12).fill(0), mKeluar = new Array(12).fill(0);
             dataTransaksi.forEach(tx => { if (tx.tanggal && tx.tanggal.startsWith(String(selectedYear))) { const idx = parseInt(tx.tanggal.split('-')[1], 10) - 1; if (idx >= 0 && idx < 12) { if (tx.tipe === 'pemasukan') mMasuk[idx] += tx.nominal; else mKeluar[idx] += tx.nominal; } } });
