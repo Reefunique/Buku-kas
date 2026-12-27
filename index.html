@@ -2496,8 +2496,18 @@
                     normalizedPeriods[pk] = { ...val, status: st === 'lunas' ? 'lunas' : (st === 'pending' ? 'pending' : 'belum'), tanggalBayar: val.tanggalBayar ? normalizeDateIso(val.tanggalBayar) : '', tanggalDiajukan: val.tanggalDiajukan ? normalizeDateIso(val.tanggalDiajukan) : '', alasanTolak: val.alasanTolak ? String(val.alasanTolak).trim() : '', buktiFoto: val.buktiFoto || '' };
                 }
             });
-            return { ...a, id: String(a.id || ''), nama: String(a.nama || '').trim(), noHp: String(a.noHp || '').trim(), noHpMasked: String(a.noHpMasked || '').trim(), iuran: parseFloat(a.iuran) || 0, tanggalDaftar: normalizeDateIso(a.tanggalDaftar), statusAktif: String(a.statusAktif || a.status || 'aktif').toLowerCase(), periods: normalizedPeriods };
-        }
+            return {
+                ...a,
+                id: String(a.id || ''),
+                nama: String(a.nama || '').trim(),
+                noHp: String(a.noHp || '').trim(),
+                noHpMasked: String(a.noHpMasked || '').trim(),
+                pin: String(a.pin || '').trim(), // <-- tambahkan ini
+                iuran: parseFloat(a.iuran) || 0,
+                tanggalDaftar: normalizeDateIso(a.tanggalDaftar),
+                statusAktif: String(a.statusAktif || a.status || 'aktif').toLowerCase(),
+                periods: normalizedPeriods
+            };
         function applyServerDataToState(data) {
             const payload = extractValidPayload(data);
             if (!payload) return;
@@ -3625,8 +3635,8 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <h4 class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(m.nama)} ${isNon ? '<span class="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-md ml-1">Nonaktif</span>' : ''}</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5">HP: <span class="font-mono">${escapeHtml(getDisplayPhoneNumber(m))}</span> · ${formatRupiah(m.iuran)}</p>
-                                <div class="mt-1.5">${sB}</div>
+                               <p class="text-[11px] text-slate-500 mt-0.5">HP: <span class="font-mono">${escapeHtml(getDisplayPhoneNumber(m))}</span> · ${formatRupiah(m.iuran)}</p>
+${m.pin ? `<p class="text-[11px] text-slate-500 mt-0.5">PIN: <span class="font-mono font-bold text-brand-700">${escapeHtml(m.pin)}</span></p>` : ''}
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
                                 <button type="button" onclick="openModalEditAnggota('${escapeHtml(m.id)}')" class="w-7 h-7 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center text-xs transition"><i class="fa-solid fa-pen"></i></button>
@@ -3721,8 +3731,31 @@
             await callAppsScriptPost({ action: 'deleteTransaksi', id }, { rollbackFn: () => { dataTransaksi = JSON.parse(prev); } });
             showToast('Transaksi dihapus.', 'info');
         }
-        function openModalTambahAnggota() { document.getElementById('modalAnggotaTitle').innerText = 'Tambah Anggota Baru'; document.getElementById('anggotaEditId').value = ''; document.getElementById('anggotaNama').value = ''; document.getElementById('anggotaHp').value = ''; document.getElementById('anggotaIuran').value = '25000'; document.getElementById('anggotaTanggal').value = new Date().toISOString().split('T')[0]; document.getElementById('anggotaPin').value = ''; document.getElementById('anggotaStatusAktif').value = 'aktif'; document.getElementById('anggotaModal').classList.remove('hidden'); }
-        function openModalEditAnggota(id) { const m = dataAnggota.find(a => a.id === id); if (!m) return; document.getElementById('modalAnggotaTitle').innerText = 'Edit Data Anggota'; document.getElementById('anggotaEditId').value = m.id; document.getElementById('anggotaNama').value = m.nama; document.getElementById('anggotaHp').value = m.noHp || ''; document.getElementById('anggotaIuran').value = m.iuran; document.getElementById('anggotaTanggal').value = m.tanggalDaftar || new Date().toISOString().split('T')[0]; document.getElementById('anggotaPin').value = ''; document.getElementById('anggotaStatusAktif').value = m.statusAktif || 'aktif'; document.getElementById('anggotaModal').classList.remove('hidden'); }
+        function openModalTambahAnggota() {
+            document.getElementById('modalAnggotaTitle').innerText = 'Tambah Anggota Baru';
+            document.getElementById('anggotaEditId').value = '';
+            document.getElementById('anggotaNama').value = '';
+            document.getElementById('anggotaHp').value = '';
+            document.getElementById('anggotaIuran').value = '25000';
+            document.getElementById('anggotaTanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('anggotaPin').value = '';
+            document.getElementById('anggotaStatusAktif').value = 'aktif';
+            document.getElementById('anggotaModal').classList.remove('hidden');
+        }
+        
+        function openModalEditAnggota(id) {
+            const m = dataAnggota.find(a => a.id === id);
+            if (!m) return;
+            document.getElementById('modalAnggotaTitle').innerText = 'Edit Data Anggota';
+            document.getElementById('anggotaEditId').value = m.id;
+            document.getElementById('anggotaNama').value = m.nama;
+            document.getElementById('anggotaHp').value = m.noHp || '';
+            document.getElementById('anggotaIuran').value = m.iuran;
+            document.getElementById('anggotaTanggal').value = m.tanggalDaftar || new Date().toISOString().split('T')[0];
+            document.getElementById('anggotaPin').value = m.pin || '';
+            document.getElementById('anggotaStatusAktif').value = m.statusAktif || 'aktif';
+            document.getElementById('anggotaModal').classList.remove('hidden');
+        }
         function closeModalAnggota() { document.getElementById('anggotaModal').classList.add('hidden'); }
         async function handleSaveAnggota(e) {
             e.preventDefault();
