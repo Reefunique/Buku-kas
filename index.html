@@ -1734,7 +1734,6 @@
         const PIN_FAIL_STORAGE_KEY = 'buku_kas_pin_fail_count';
         const MAX_PIN_ATTEMPTS_CLIENT = 3;
         const PIN_LOCKOUT_DURATION_MS = 5 * 60 * 1000;
-        const POLL_INTERVAL_MS = 7000;
 
         const MEMBER_PIN_FAIL_PREFIX = 'buku_kas_member_fail_';
         const MEMBER_PIN_LOCKOUT_PREFIX = 'buku_kas_member_lock_';
@@ -2502,7 +2501,7 @@
                 nama: String(a.nama || '').trim(),
                 noHp: String(a.noHp || '').trim(),
                 noHpMasked: String(a.noHpMasked || '').trim(),
-                pin: String(a.pin || '').trim(), // <-- tambahkan ini
+                pin: String(a.pin || '').trim(),
                 iuran: parseFloat(a.iuran) || 0,
                 tanggalDaftar: normalizeDateIso(a.tanggalDaftar),
                 statusAktif: String(a.statusAktif || a.status || 'aktif').toLowerCase(),
@@ -2570,6 +2569,19 @@
             });
         }
 
+        // Polling pintar: Admin 10 detik, Anggota 45 detik
+        function startSmartPolling() {
+            let lastPollTime = 0;
+            setInterval(() => {
+                if (document.hidden || isMutating || isSyncInFlight) return;
+                const interval = isAdminSessionValid() ? 10000 : 45000;
+                if (Date.now() - lastPollTime >= interval) {
+                    lastPollTime = Date.now();
+                    fetchAllFromDataBase(true, false);
+                }
+            }, 5000);
+        }
+
         // ================= INITIALIZATION =================
         document.addEventListener('DOMContentLoaded', () => {
             restoreAdminSessionFromStorage();
@@ -2587,7 +2599,7 @@
                 updateRealLocalCacheSize();
             }
             fetchAllFromDataBase(false, true);
-            setInterval(() => { if (!document.hidden && !isMutating && !isSyncInFlight) fetchAllFromDataBase(true, false); }, POLL_INTERVAL_MS);
+            startSmartPolling();
             document.addEventListener('visibilitychange', () => { if (!document.hidden && !isMutating && !isSyncInFlight) { nextRetryTimestamp = 0; fetchAllFromDataBase(true, false); } });
             window.addEventListener('online', () => { nextRetryTimestamp = 0; consecutiveSyncFailures = 0; fetchAllFromDataBase(false, true); });
             setInterval(() => {
@@ -2651,7 +2663,6 @@
             document.getElementById('liveDateDisplay').innerText = `${dayNames[now.getDay()]}, ${now.getDate()} ${monthNames[now.getMonth()]} ${now.getFullYear()}`;
             document.getElementById('liveClockDisplay').innerText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
         }
-
         // ================= FILTER BULAN & RENTANG TANGGAL =================
         function isCurrentCalendarMonthSelected() {
             const now = new Date();
