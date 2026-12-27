@@ -2500,15 +2500,19 @@
         // ================= INITIALIZATION =================
         document.addEventListener('DOMContentLoaded', () => {
             restoreAdminSessionFromStorage();
+            bindFastKeypad('.pin-keypad-btn', pressPinKey, clearPin, backspacePin);
+            bindFastKeypad('.member-pin-keypad-btn', pressMemberPinKey, clearMemberPin, backspaceMemberPin);
             updateLiveClock();
             setInterval(updateLiveClock, 1000);
             setInterval(() => { updatePinLockoutUi(); updateMemberPinLockoutUi(); }, 1000);
             updateMonthDisplay();
-            syncAdminKasAwalDisplay();
-            populateAdminRekeningForm();
-            syncAdminRekPreview();
-            updateRealLocalCacheSize();
             saveLocalCacheAndRender({ force: true });
+            if (isAdminSessionValid()) {
+                syncAdminKasAwalDisplay();
+                populateAdminRekeningForm();
+                syncAdminRekPreview();
+                updateRealLocalCacheSize();
+            }
             fetchAllFromSheet(false, true);
             setInterval(() => { if (!document.hidden && !isMutating && !isSyncInFlight) fetchAllFromSheet(true, false); }, POLL_INTERVAL_MS);
             document.addEventListener('visibilitychange', () => { if (!document.hidden && !isMutating && !isSyncInFlight) { nextRetryTimestamp = 0; fetchAllFromSheet(true, false); } });
