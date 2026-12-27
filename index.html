@@ -128,8 +128,15 @@
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.05); }
         }
-        .key-btn:active {
+        ..key-btn {
+            touch-action: manipulation;
+            transition: transform 70ms ease-out, background-color 70ms ease-out;
+            will-change: transform;
+        }
+        .key-btn:active,
+        .key-btn.is-pressed {
             transform: scale(0.94);
+            background-color: #e2e8f0;
         }
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
