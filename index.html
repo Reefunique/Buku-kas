@@ -2,15 +2,22 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com;">
     <title>Buku Kas Modern</title>
 
-    <!-- Chart.js & SheetJS tidak memblokir loading awal -->
+    <!-- Preconnect untuk mempercepat DNS & TLS -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <!-- Chart.js & SheetJS dimuat SATU KALI dengan defer agar tidak memblokir loading awal -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    
+
     <link rel="icon" type="image/png" href="./logo-bukukas modren.png" />
     <link rel="apple-touch-icon" href="./logo-bukukas modren.png" />
     <link rel="manifest" href="./manifest.json" />
@@ -20,10 +27,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- SheetJS (XLSX) CDN for Excel Export -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <!-- Google Fonts Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
@@ -79,20 +82,19 @@
             gap: 16px;
             padding: 24px;
             z-index: 999999;
-            transition: opacity 0.45s ease, visibility 0.45s ease;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
         }
         .splash-logo-wrap {
             width: 142px;
             height: 142px;
             border-radius: 36px;
-            background: rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.16);
             border: 1.5px solid rgba(255, 255, 255, 0.28);
-            backdrop-filter: blur(12px);
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 16px;
-            box-shadow: 0 24px 48px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 20px 40px rgba(15, 23, 42, 0.3);
             animation: pulseLogo 1.4s ease-in-out infinite;
         }
         .splash-logo {
@@ -126,17 +128,20 @@
         }
         @keyframes pulseLogo {
             0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
+            50% { transform: scale(1.04); }
         }
-        ..key-btn {
+        /* Diperbaiki dari ..key-btn menjadi .key-btn agar respon ketukan instan tanpa delay */
+        .key-btn {
             touch-action: manipulation;
-            transition: transform 70ms ease-out, background-color 70ms ease-out;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: transform 50ms ease-out, background-color 50ms ease-out;
             will-change: transform;
         }
         .key-btn:active,
         .key-btn.is-pressed {
-            transform: scale(0.94);
-            background-color: #e2e8f0;
+            transform: scale(0.93);
+            background-color: #cbd5e1;
         }
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
@@ -144,7 +149,7 @@
             40%, 80% { transform: translateX(8px); }
         }
         .animate-shake {
-            animation: shake 0.4s ease-in-out;
+            animation: shake 0.35s ease-in-out;
         }
         ::-webkit-scrollbar {
             width: 6px;
@@ -165,6 +170,11 @@
         .btn-kuitansi-cream:hover {
             background-color: #fef9c3;
             border-color: #fcd34d;
+        }
+        /* Memaksa 2 kolom horizontal di semua ukuran layar termasuk HP sempit */
+        #berandaRekeningGrid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         @media print {
             body * {
@@ -198,10 +208,11 @@
           refreshChartsLayout();
         }
       }
+      // Dipercepat agar buka aplikasi langsung tampil tanpa menunggu lama
       window.addEventListener('load', () => {
-        setTimeout(hideSplashScreen, 750);
+        setTimeout(hideSplashScreen, 250);
       });
-      setTimeout(hideSplashScreen, 1800);
+      setTimeout(hideSplashScreen, 900);
     </script>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col pb-24 md:pb-6">
@@ -213,9 +224,7 @@
         </div>
         <template id="splashWalletSvgFallback">
             <svg viewBox="0 0 120 120" class="w-24 h-24" aria-hidden="true">
-                <!-- Flap / lipatan atas dompet -->
                 <path d="M24 38 C24 31.5 29.5 26 36 26 H86 C90.4 26 94 29.6 94 34 C94 38.4 90.4 42 86 42 H38 V47 H24 Z" fill="#FFA43B"/>
-                <!-- Badan utama dompet + lubang kancing (evenodd) -->
                 <path fill-rule="evenodd" clip-rule="evenodd" d="M24 46 H84 C90.6 46 96 51.4 96 58 V84 C96 90.6 90.6 96 84 96 H36 C29.4 96 24 90.6 24 84 Z M78 66 A5.5 5.5 0 1 0 78 77 A5.5 5.5 0 1 0 78 66 Z" fill="#FFA43B"/>
             </svg>
         </template>
@@ -228,7 +237,7 @@
         <div class="max-w-6xl mx-auto px-3.5 sm:px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
             <div class="flex items-center justify-between gap-2 w-full md:w-auto">
                 <div class="flex items-center space-x-3 cursor-pointer min-w-0" onclick="switchTab('beranda')">
-                    <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
                         <i class="fa-solid font-bold fa-wallet text-xl text-[#FF9E44]"></i>
                     </div>
                     <div class="min-w-0">
@@ -239,13 +248,13 @@
                         <p class="text-[11px] sm:text-xs text-sky-100/80 mt-0.5 truncate">Pengelolaan Kas & Tagihan Transparan</p>
                     </div>
                 </div>
-                <button type="button" id="btnHeaderDrawerToggle" onclick="toggleCornerMenuDrawer()" aria-label="Buka Menu Fitur" class="md:hidden shrink-0 w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 flex items-center justify-center text-white backdrop-blur-md transition" title="Menu Fitur">
+                <button type="button" id="btnHeaderDrawerToggle" onclick="toggleCornerMenuDrawer()" aria-label="Buka Menu Fitur" class="md:hidden shrink-0 w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 flex items-center justify-center text-white transition" title="Menu Fitur">
                     <i class="fa-solid fa-bars text-sm"></i>
                 </button>
             </div>
 
             <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 w-full md:w-auto">
-                <div class="flex-1 md:flex-initial flex items-center justify-center gap-1.5 bg-white/12 border border-white/20 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] xs:text-xs sm:text-sm font-semibold backdrop-blur-md whitespace-nowrap">
+                <div class="flex-1 md:flex-initial flex items-center justify-center gap-1.5 bg-white/12 border border-white/20 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] xs:text-xs sm:text-sm font-semibold whitespace-nowrap">
                     <i class="fa-regular fa-clock text-sky-200 text-xs sm:text-sm shrink-0"></i>
                     <span id="liveDateDisplay" class="font-bold text-white tracking-tight">Minggu, 13 Desember 2026</span>
                     <span class="text-white/75 font-bold">•</span>
@@ -253,17 +262,17 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="toggleMonthPickerModal('global')" class="shrink-0 flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 sm:px-3 py-2 rounded-xl border border-white/20 text-[11px] sm:text-xs font-semibold backdrop-blur-md whitespace-nowrap" title="Filter Bulan & Tahun">
+                    <button type="button" onclick="toggleMonthPickerModal('global')" class="shrink-0 flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 sm:px-3 py-2 rounded-xl border border-white/20 text-[11px] sm:text-xs font-semibold whitespace-nowrap" title="Filter Bulan & Tahun">
                         <i class="fa-regular fa-calendar-days text-sky-200 text-xs"></i>
                         <span id="currentMonthDisplay">Des 2026</span>
                         <i class="fa-solid fa-chevron-down text-[9px] sm:text-[10px] opacity-80"></i>
                     </button>
 
-                    <button type="button" id="btnClearBerandaFilter" onclick="clearBerandaFilter()" aria-label="Reset Filter ke Bulan Saat Ini" class="hidden shrink-0 items-center justify-center w-8 h-8 sm:w-9 sm:h-9 bg-white/15 hover:bg-white/25 active:scale-95 transition rounded-xl border border-white/20 text-xs font-semibold backdrop-blur-md" title="Kembali ke Bulan Saat Ini">
+                    <button type="button" id="btnClearBerandaFilter" onclick="clearBerandaFilter()" aria-label="Reset Filter ke Bulan Saat Ini" class="hidden shrink-0 items-center justify-center w-8 h-8 sm:w-9 sm:h-9 bg-white/15 hover:bg-white/25 active:scale-95 transition rounded-xl border border-white/20 text-xs font-semibold" title="Kembali ke Bulan Saat Ini">
                         <i class="fa-solid fa-rotate-left text-sky-200 text-xs"></i>
                     </button>
 
-                    <button type="button" onclick="toggleCornerMenuDrawer()" aria-label="Buka Menu Fitur" class="hidden md:flex shrink-0 w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 items-center justify-center text-white backdrop-blur-md transition" title="Menu Fitur">
+                    <button type="button" onclick="toggleCornerMenuDrawer()" aria-label="Buka Menu Fitur" class="hidden md:flex shrink-0 w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 items-center justify-center text-white transition" title="Menu Fitur">
                         <i class="fa-solid fa-bars text-sm"></i>
                     </button>
                 </div>
@@ -272,7 +281,7 @@
     </header>
 
     <!-- DRAWER MENU GARIS 3 -->
-    <div id="cornerMenuOverlay" style="z-index: 8500;" onclick="closeCornerMenuDrawer()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden transition-opacity p-3 sm:p-4 flex items-start justify-end">
+    <div id="cornerMenuOverlay" style="z-index: 8500;" onclick="closeCornerMenuDrawer()" class="fixed inset-0 bg-slate-950/60 hidden transition-opacity p-3 sm:p-4 flex items-start justify-end">
         <div onclick="event.stopPropagation()" class="w-80 max-w-[92vw] h-auto max-h-[85vh] overflow-y-auto rounded-3xl bg-white shadow-2xl border border-slate-200 flex flex-col justify-between p-5">
             <div class="space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
@@ -345,7 +354,7 @@
     </div>
 
     <!-- MODAL KONFIRMASI BERSIHKAN CACHE LOKAL -->
-    <div id="clearCacheConfirmModal" style="z-index: 9600;" onclick="closeClearCacheModal()" class="fixed inset-0 bg-slate-950/65 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="clearCacheConfirmModal" style="z-index: 9600;" onclick="closeClearCacheModal()" class="fixed inset-0 bg-slate-950/65 hidden flex items-center justify-center p-4">
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 sm:p-6 space-y-4 border border-slate-100 text-center">
             <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center mx-auto">
                 <i class="fa-solid fa-broom text-2xl"></i>
@@ -353,7 +362,7 @@
             <div class="space-y-1.5">
                 <h3 class="text-base font-bold text-slate-900">Bersihkan Cache Lokal Browser</h3>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                    Hapus cache lokal di browser ini? Data di Database &amp; Server tetap aman.
+                    Hapus cache lokal di browser ini? Data di DataBase &amp; Server tetap aman.
                 </p>
             </div>
             <div class="grid grid-cols-2 gap-2.5 pt-2">
@@ -846,7 +855,7 @@
                                     <i class="fa-solid fa-trash-can"></i>
                                     <span>Bersihkan Cache Lokal</span>
                                 </button>
-                                <button type="button" id="btnReloadServerData" onclick="muatUlangDariSpreadsheet()" class="w-full bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-semibold text-xs py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <button type="button" id="btnReloadServerData" onclick="muatUlangDariDataBase()" class="w-full bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-semibold text-xs py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
                                     <i class="fa-solid fa-cloud-arrow-down"></i>
                                     <span>Muat Ulang Data dari DataBase</span>
                                 </button>
@@ -858,7 +867,7 @@
                         <div class="flex items-center justify-between gap-2 mb-1">
                             <h3 class="text-base font-bold text-slate-900">Kelola Rekening Tujuan Pembayaran (Maks. 2 Rekening)</h3>
                             <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-                                Sheet Metode Pembayaran
+                                DataBase Metode Pembayaran
                             </span>
                         </div>
                         <p class="text-xs text-slate-500 mb-4">Nomor &amp; nama rekening otomatis disensor bintang pada tampilan Beranda publik (2 karakter depan &amp; 2 belakang), dan tampil penuh saat klik <strong>Bayar</strong>.</p>
@@ -992,7 +1001,7 @@
     </main>
 
     <!-- FIXED BOTTOM NAVIGATION BAR -->
-    <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 md:max-w-md md:mx-auto md:bottom-4 md:rounded-2xl md:shadow-xl md:border">
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 md:max-w-md md:mx-auto md:bottom-4 md:rounded-2xl md:shadow-xl md:border">
         <div class="flex items-center justify-around h-16 px-2">
             <button onclick="switchTab('beranda')" id="navBeranda" class="flex flex-col items-center justify-center w-full h-full text-brand-600 font-bold transition">
                 <i class="fa-solid fa-house text-lg mb-1"></i>
@@ -1010,13 +1019,13 @@
     <!-- ================= MODALS & OVERLAYS ================= -->
 
     <!-- 1. ADMIN PIN LOGIN MODAL -->
-    <div id="adminPinModal" style="z-index: 9000;" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="adminPinModal" style="z-index: 9000;" class="fixed inset-0 bg-slate-950/70 hidden flex items-center justify-center p-4">
         <div id="pinCard" class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-100 transition-all transform scale-100">
             <div class="bg-gradient-to-r from-brand-700 to-brand-600 text-white p-6 text-center relative">
                 <button onclick="closePinModal()" class="absolute right-4 top-4 text-white/70 hover:text-white text-lg">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
-                <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center mx-auto mb-3 shadow-inner">
+                <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mx-auto mb-3 shadow-inner">
                     <i class="fa-solid fa-lock text-2xl text-sky-200"></i>
                 </div>
                 <h3 class="text-lg font-bold">Login Admin Buku Kas</h3>
@@ -1037,27 +1046,28 @@
                 </div>
 
                 <div class="flex items-center justify-center space-x-4 py-2">
-                    <div id="pinDot0" class="w-4 h-4 rounded-full border-2 border-slate-300 transition-all duration-200"></div>
-                    <div id="pinDot1" class="w-4 h-4 rounded-full border-2 border-slate-300 transition-all duration-200"></div>
-                    <div id="pinDot2" class="w-4 h-4 rounded-full border-2 border-slate-300 transition-all duration-200"></div>
-                    <div id="pinDot3" class="w-4 h-4 rounded-full border-2 border-slate-300 transition-all duration-200"></div>
+                    <div id="pinDot0" class="w-4 h-4 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
+                    <div id="pinDot1" class="w-4 h-4 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
+                    <div id="pinDot2" class="w-4 h-4 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
+                    <div id="pinDot3" class="w-4 h-4 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
                 </div>
 
-                <input type="password" id="realPinInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="sr-only" oninput="handlePinInputChange(this.value)">
+                <!-- readonly & inputmode="none" agar keyboard HP tidak pernah muncul -->
+                <input type="password" id="realPinInput" maxlength="4" inputmode="none" readonly autocomplete="off" tabindex="-1" class="sr-only">
 
                 <div id="pinKeypadGrid" class="grid grid-cols-3 gap-3 max-w-[240px] mx-auto transition-opacity">
-                    <button type="button" onclick="pressPinKey('1')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">1</button>
-                    <button type="button" onclick="pressPinKey('2')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">2</button>
-                    <button type="button" onclick="pressPinKey('3')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">3</button>
-                    <button type="button" onclick="pressPinKey('4')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">4</button>
-                    <button type="button" onclick="pressPinKey('5')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">5</button>
-                    <button type="button" onclick="pressPinKey('6')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">6</button>
-                    <button type="button" onclick="pressPinKey('7')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">7</button>
-                    <button type="button" onclick="pressPinKey('8')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">8</button>
-                    <button type="button" onclick="pressPinKey('9')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">9</button>
-                    <button type="button" onclick="clearPin()" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-semibold text-xs border border-slate-200 disabled:opacity-40 disabled:pointer-events-none">C</button>
-                    <button type="button" onclick="pressPinKey('0')" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">0</button>
-                    <button type="button" onclick="backspacePin()" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold border border-slate-200 disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-delete-left"></i></button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">1</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">2</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">3</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">4</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">5</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">6</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">7</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">8</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">9</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-semibold text-xs border border-slate-200 disabled:opacity-40 disabled:pointer-events-none">C</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">0</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold border border-slate-200 disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-delete-left"></i></button>
                 </div>
 
                 <div class="space-y-2 pt-2">
@@ -1074,13 +1084,13 @@
     </div>
 
     <!-- 1B. ANGGOTA PIN 6 DIGIT LOGIN MODAL -->
-    <div id="memberPinModal" style="z-index: 9050;" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="memberPinModal" style="z-index: 9050;" class="fixed inset-0 bg-slate-950/75 hidden flex items-center justify-center p-4">
         <div id="memberPinCard" class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-100 transition-all">
             <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-5 text-center relative">
                 <button type="button" onclick="closeMemberPinModal()" class="absolute right-4 top-4 text-white/75 hover:text-white text-lg">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
-                <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center mx-auto mb-2.5 shadow-inner">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center mx-auto mb-2.5 shadow-inner">
                     <i class="fa-solid fa-user-lock text-xl text-emerald-100"></i>
                 </div>
                 <h3 id="memberPinModalName" class="text-base font-extrabold leading-tight truncate px-4">Nama Anggota</h3>
@@ -1101,29 +1111,30 @@
                 </div>
 
                 <div class="flex items-center justify-center space-x-3 py-1.5">
-                    <div id="memberPinDot0" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all duration-150"></div>
-                    <div id="memberPinDot1" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all duration-150"></div>
-                    <div id="memberPinDot2" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all duration-150"></div>
-                    <div id="memberPinDot3" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all duration-150"></div>
-                    <div id="memberPinDot4" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all duration-150"></div>
-                    <div id="memberPinDot5" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all duration-150"></div>
+                    <div id="memberPinDot0" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
+                    <div id="memberPinDot1" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
+                    <div id="memberPinDot2" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
+                    <div id="memberPinDot3" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
+                    <div id="memberPinDot4" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
+                    <div id="memberPinDot5" class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-colors duration-75"></div>
                 </div>
 
-                <input type="password" id="realMemberPinInput" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="sr-only" oninput="handleMemberPinInputChange(this.value)">
+                <!-- readonly & inputmode="none" agar keyboard HP tidak pernah muncul -->
+                <input type="password" id="realMemberPinInput" maxlength="6" inputmode="none" readonly autocomplete="off" tabindex="-1" class="sr-only">
 
                 <div class="grid grid-cols-3 gap-2.5 max-w-[240px] mx-auto">
-                    <button type="button" onclick="pressMemberPinKey('1')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">1</button>
-                    <button type="button" onclick="pressMemberPinKey('2')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">2</button>
-                    <button type="button" onclick="pressMemberPinKey('3')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">3</button>
-                    <button type="button" onclick="pressMemberPinKey('4')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">4</button>
-                    <button type="button" onclick="pressMemberPinKey('5')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">5</button>
-                    <button type="button" onclick="pressMemberPinKey('6')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">6</button>
-                    <button type="button" onclick="pressMemberPinKey('7')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">7</button>
-                    <button type="button" onclick="pressMemberPinKey('8')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">8</button>
-                    <button type="button" onclick="pressMemberPinKey('9')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">9</button>
-                    <button type="button" onclick="clearMemberPin()" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-semibold text-xs border border-slate-200 disabled:opacity-40 disabled:pointer-events-none">C</button>
-                    <button type="button" onclick="pressMemberPinKey('0')" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">0</button>
-                    <button type="button" onclick="backspaceMemberPin()" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold border border-slate-200 disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-delete-left"></i></button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">1</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">2</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">3</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">4</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">5</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">6</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">7</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">8</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">9</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-500 font-semibold text-xs border border-slate-200 disabled:opacity-40 disabled:pointer-events-none">C</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base shadow-sm border border-slate-200/60 disabled:opacity-40 disabled:pointer-events-none">0</button>
+                    <button type="button" class="member-pin-keypad-btn key-btn h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold border border-slate-200 disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-delete-left"></i></button>
                 </div>
 
                 <div class="space-y-2 pt-1">
@@ -1145,7 +1156,7 @@
     </div>
 
     <!-- 1C. MODAL UBAH / RESET PIN ANGGOTA -->
-    <div id="changeMemberPinModal" style="z-index: 9120;" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="changeMemberPinModal" style="z-index: 9120;" class="fixed inset-0 bg-slate-950/75 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-4 border border-slate-100">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -1174,7 +1185,7 @@
                     <input type="password" id="inputMemberConfirmPin" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" required placeholder="Ulangi 6 digit angka" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-center font-mono">
                 </div>
                 <p id="changeMemberPinHint" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 leading-relaxed">
-                    Jika lupa PIN lama, masukkan <strong>No. WhatsApp / HP</strong> yang terdaftar di Spreadsheet Anggota untuk mereset PIN baru Anda.
+                    Jika lupa PIN lama, masukkan <strong>No. WhatsApp / HP</strong> yang terdaftar di DataBase Anggota untuk mereset PIN baru Anda.
                 </p>
 
                 <div class="pt-1 flex gap-2">
@@ -1190,7 +1201,7 @@
     </div>
 
     <!-- 1D. MODAL MENU DASHBOARD ANGGOTA -->
-    <div id="memberDashboardModal" style="z-index: 9080;" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="memberDashboardModal" style="z-index: 9080;" class="fixed inset-0 bg-slate-950/75 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
             <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-5 relative">
                 <button type="button" onclick="closeMemberDashboardModal()" class="absolute right-4 top-4 text-white/80 hover:text-white text-lg">
@@ -1240,7 +1251,7 @@
     </div>
 
     <!-- 2. CHANGE ADMIN PIN MODAL -->
-    <div id="changePinModal" style="z-index: 9000;" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="changePinModal" style="z-index: 9000;" class="fixed inset-0 bg-slate-950/70 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-4 border border-slate-100">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -1278,7 +1289,7 @@
     </div>
 
     <!-- 3. MONTH-YEAR PICKER MODAL -->
-    <div id="monthPickerModal" style="z-index: 9500;" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="monthPickerModal" style="z-index: 9500;" class="fixed inset-0 bg-slate-950/60 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-100">
             <div class="bg-brand-600 text-white p-4 flex items-center justify-between">
                 <div class="flex items-center space-x-2">
@@ -1316,7 +1327,7 @@
     </div>
 
     <!-- 4. MODAL LIHAT TAGIHAN -->
-    <div id="tagihanModal" style="z-index: 9100;" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="tagihanModal" style="z-index: 9100;" class="fixed inset-0 bg-slate-950/60 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
             <div class="bg-slate-900 text-white p-5 relative">
                 <button onclick="closeTagihanModal()" class="absolute right-4 top-4 text-slate-400 hover:text-white">
@@ -1353,7 +1364,7 @@
     </div>
 
     <!-- 4B. MODAL PEMBAYARAN TAGIHAN -->
-    <div id="bayarModal" style="z-index: 9100;" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="bayarModal" style="z-index: 9100;" class="fixed inset-0 bg-slate-950/70 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[92vh] overflow-y-auto border border-slate-100">
             <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-5 relative sticky top-0 z-10">
                 <button onclick="closeBayarModal()" class="absolute right-4 top-4 text-white/80 hover:text-white">
@@ -1414,11 +1425,11 @@
     </div>
 
     <!-- 4C. MODAL LIHAT BUKTI FOTO (LIGHTBOX) -->
-    <div id="buktiLightboxModal" style="z-index: 99999; display: none;" onclick="closeBuktiLightbox()" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm items-center justify-center p-4">
+    <div id="buktiLightboxModal" style="z-index: 99999; display: none;" onclick="closeBuktiLightbox()" class="fixed inset-0 bg-slate-950/85 items-center justify-center p-4">
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
             <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
                 <div>
-                    <div class="text-[10px] text-sky-400 font-bold uppercase tracking-wider">Bukti Pembayaran Iuran (Google Drive)</div>
+                    <div class="text-[10px] text-sky-400 font-bold uppercase tracking-wider">Bukti Pembayaran Iuran (DataBase)</div>
                     <h3 id="lightboxTitle" class="text-sm font-bold mt-0.5">Nama Anggota</h3>
                 </div>
                 <button type="button" onclick="closeBuktiLightbox()" class="text-slate-400 hover:text-white text-lg">
@@ -1431,7 +1442,7 @@
     </div>
 
     <!-- 4D. MODAL ALASAN PENOLAKAN -->
-    <div id="tolakModal" style="z-index: 9200;" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="tolakModal" style="z-index: 9200;" class="fixed inset-0 bg-slate-950/70 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-4 border border-slate-100">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -1475,7 +1486,7 @@
     </div>
 
     <!-- 4E. MODAL RIWAYAT IURAN BULANAN -->
-    <div id="riwayatAnggotaModal" style="z-index: 9150;" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="riwayatAnggotaModal" style="z-index: 9150;" class="fixed inset-0 bg-slate-950/70 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden border border-slate-100">
             <div class="bg-slate-900 text-white px-5 py-4 flex items-start justify-between gap-2 shrink-0">
                 <div class="min-w-0">
@@ -1519,7 +1530,7 @@
     </div>
 
     <!-- 4F. MODAL KUITANSI DIGITAL LUNAS -->
-    <div id="kuitansiModal" style="z-index: 9300;" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="kuitansiModal" style="z-index: 9300;" class="fixed inset-0 bg-slate-950/75 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
             <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
@@ -1558,7 +1569,7 @@
                         <span class="text-slate-500">Tanggal Lunas</span>
                         <span id="kuitansiTanggal" class="font-medium text-slate-700">-</span>
                     </div>
-                        <div class="flex justify-between items-center">
+                    <div class="flex justify-between items-center">
                         <span class="text-slate-500">Penerima / Bendahara</span>
                         <span id="kuitansiBendahara" class="font-medium text-slate-700">-</span>
                     </div>
@@ -1592,7 +1603,7 @@
     </div>
 
     <!-- 5. MODAL TAMBAH/EDIT TRANSAKSI -->
-    <div id="transaksiModal" style="z-index: 9100;" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="transaksiModal" style="z-index: 9100;" class="fixed inset-0 bg-slate-950/60 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 border border-slate-100">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 id="modalTxTitle" class="text-base font-bold text-slate-900">Tambah Transaksi</h3>
@@ -1646,7 +1657,7 @@
     </div>
 
     <!-- 6. MODAL TAMBAH/EDIT ANGGOTA -->
-    <div id="anggotaModal" style="z-index: 9100;" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4">
+    <div id="anggotaModal" style="z-index: 9100;" class="fixed inset-0 bg-slate-950/60 hidden flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-3.5 border border-slate-100">
             <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <h3 id="modalAnggotaTitle" class="text-sm sm:text-base font-bold text-slate-900">Tambah Anggota Baru</h3>
@@ -1723,7 +1734,7 @@
         const PIN_FAIL_STORAGE_KEY = 'buku_kas_pin_fail_count';
         const MAX_PIN_ATTEMPTS_CLIENT = 3;
         const PIN_LOCKOUT_DURATION_MS = 5 * 60 * 1000;
-        const POLL_INTERVAL_MS = 30000; // Ubah dari 6000 ke 30000 (30 detik)
+        const POLL_INTERVAL_MS = 30000;
 
         const MEMBER_PIN_FAIL_PREFIX = 'buku_kas_member_fail_';
         const MEMBER_PIN_LOCKOUT_PREFIX = 'buku_kas_member_lock_';
@@ -1944,22 +1955,20 @@
             document.getElementById('memberPinErrorAlert').classList.add('hidden');
             document.getElementById('memberPinModal').classList.remove('hidden');
             updateMemberPinLockoutUi();
-            const realInput = document.getElementById('realMemberPinInput');
-            if (realInput && !isMemberCurrentlyLocked(memberId)) { realInput.value = ''; setTimeout(() => realInput.focus(), 100); }
+            // Tidak memanggil .focus() pada input agar keyboard HP tidak muncul
         }
 
         function closeMemberPinModal() { enteredMemberPin = ''; document.getElementById('memberPinModal').classList.add('hidden'); activeMemberPinTargetId = null; }
         function pressMemberPinKey(digit) { if (isVerifyingMemberPin || !activeMemberPinTargetId || isMemberCurrentlyLocked(activeMemberPinTargetId)) return; if (enteredMemberPin.length < 6) { enteredMemberPin += digit; updateMemberPinDots(); document.getElementById('memberPinErrorAlert').classList.add('hidden'); } }
         function backspaceMemberPin() { if (isVerifyingMemberPin || !activeMemberPinTargetId || isMemberCurrentlyLocked(activeMemberPinTargetId)) return; if (enteredMemberPin.length > 0) { enteredMemberPin = enteredMemberPin.slice(0, -1); updateMemberPinDots(); } }
         function clearMemberPin() { if (isVerifyingMemberPin || !activeMemberPinTargetId || isMemberCurrentlyLocked(activeMemberPinTargetId)) return; enteredMemberPin = ''; updateMemberPinDots(); document.getElementById('memberPinErrorAlert').classList.add('hidden'); }
-        function handleMemberPinInputChange(val) { if (isVerifyingMemberPin || !activeMemberPinTargetId || isMemberCurrentlyLocked(activeMemberPinTargetId)) return; enteredMemberPin = String(val || '').replace(/\D/g, '').slice(0, 6); updateMemberPinDots(); }
         function updateMemberPinDots() {
             for (let i = 0; i < 6; i++) {
                 const dot = document.getElementById(`memberPinDot${i}`);
                 if (!dot) continue;
                 dot.className = i < enteredMemberPin.length
-                    ? "w-3.5 h-3.5 rounded-full bg-emerald-600 border-2 border-emerald-600 scale-110 transition-all duration-150 shadow-sm"
-                    : "w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all duration-150";
+                    ? "w-3.5 h-3.5 rounded-full bg-emerald-600 border-2 border-emerald-600 scale-110 transition-colors duration-75 shadow-sm"
+                    : "w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-colors duration-75";
             }
         }
 
@@ -2080,11 +2089,11 @@
 
         function closeMemberDashboardModal() { document.getElementById('memberDashboardModal').classList.add('hidden'); }
         function logoutMember() {
-          loggedInMemberId = null;
-          try { sessionStorage.removeItem('buku_kas_member_id'); } catch (e) {}
-          closeMemberDashboardModal();
-          showToast('Berhasil keluar dari akun anggota.', 'info');
-      }
+            loggedInMemberId = null;
+            try { sessionStorage.removeItem('buku_kas_member_id'); } catch (e) {}
+            closeMemberDashboardModal();
+            showToast('Berhasil keluar dari akun anggota.', 'info');
+        }
 
         function openChangeMemberPinModal(memberId, isForgotMode = false) {
             const targetId = memberId || activeMemberPinTargetId || loggedInMemberId;
@@ -2115,7 +2124,7 @@
                 if (res && (res.status === 'ok' || res.status === 'success')) {
                     resetMemberLockoutState(memberId);
                     closeChangeMemberPinModal();
-                    showToast('PIN anggota berhasil diperbarui di Spreadsheet!', 'success');
+                    showToast('PIN anggota berhasil diperbarui di DataBase!', 'success');
                 } else showToast((res && res.message) ? res.message : 'Gagal mengubah PIN anggota.', 'error');
             });
         }
@@ -2124,29 +2133,52 @@
         function renderBerandaRekeningCards() {
             const grid = document.getElementById('berandaRekeningGrid');
             if (!grid) return;
+        
             const norm = normalizeInfoRekening(infoRekening);
             const accounts = [];
-            if (norm.bank1 || norm.noRek1 || norm.atasNama1) accounts.push({ index: 1, label: 'Rekening 1', bank: norm.bank1 || 'Bank / E-Wallet', noRek: norm.noRek1 || '-', atasNama: norm.atasNama1 || '-', badgeColor: 'text-brand-600' });
-            if (norm.bank2 || norm.noRek2 || norm.atasNama2) accounts.push({ index: 2, label: 'Rekening 2', bank: norm.bank2 || 'Bank / E-Wallet', noRek: norm.noRek2 || '-', atasNama: norm.atasNama2 || '-', badgeColor: 'text-sky-600' });
+        
+            if (norm.bank1 || norm.noRek1 || norm.atasNama1) {
+                accounts.push({
+                    index: 1,
+                    label: 'Rek 1',
+                    bank: norm.bank1 || 'Bank / E-Wallet',
+                    noRek: norm.noRek1 || '-',
+                    atasNama: norm.atasNama1 || '-',
+                    badgeColor: 'text-brand-600'
+                });
+            }
+            if (norm.bank2 || norm.noRek2 || norm.atasNama2) {
+                accounts.push({
+                    index: 2,
+                    label: 'Rek 2',
+                    bank: norm.bank2 || 'Bank / E-Wallet',
+                    noRek: norm.noRek2 || '-',
+                    atasNama: norm.atasNama2 || '-',
+                    badgeColor: 'text-sky-600'
+                });
+            }
+        
             if (accounts.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center text-xs text-slate-400">Rekening tujuan pembayaran belum diatur oleh Admin.</div>`;
+                grid.innerHTML = `<div class="col-span-2 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center text-xs text-slate-400">Rekening tujuan pembayaran belum diatur oleh Admin.</div>`;
                 return;
             }
+        
             grid.innerHTML = accounts.map(acc => `
-                <div class="bg-slate-50/70 p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 hover:border-brand-200 transition min-w-0">
+                <div class="bg-slate-50/70 p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-1.5 sm:gap-3 hover:border-brand-200 transition min-w-0">
                     <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-1 sm:gap-2">
-                            <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 whitespace-nowrap">${escapeHtml(acc.label)}</span>
-                            <span class="text-[11px] sm:text-xs font-extrabold ${acc.badgeColor} uppercase truncate">${escapeHtml(acc.bank)}</span>
+                        <div class="flex items-center gap-1 sm:gap-2 min-w-0">
+                            <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 shrink-0">${escapeHtml(acc.label)}</span>
+                            <span class="text-[10px] sm:text-xs font-extrabold ${acc.badgeColor} uppercase truncate">${escapeHtml(acc.bank)}</span>
                         </div>
-                        <span class="text-xs sm:text-base font-extrabold font-mono text-slate-900 mt-1.5 block tracking-wide truncate">${escapeHtml(maskTwoFrontTwoBack(acc.noRek))}</span>
-                        <span class="text-[10px] sm:text-xs text-slate-500 block mt-0.5 truncate">a.n. ${escapeHtml(maskTwoFrontTwoBack(acc.atasNama))}</span>
+                        <span class="text-[11px] sm:text-base font-extrabold font-mono text-slate-900 mt-1.5 block tracking-tight truncate">${escapeHtml(maskTwoFrontTwoBack(acc.noRek))}</span>
+                        <span class="text-[9px] sm:text-xs text-slate-500 block mt-0.5 truncate">a.n. ${escapeHtml(maskTwoFrontTwoBack(acc.atasNama))}</span>
                     </div>
-                    <span class="self-start sm:self-center shrink-0 inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-slate-200/70 text-slate-500 text-[9px] sm:text-[10px] font-semibold">
+                    <span class="shrink-0 inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-slate-200/70 text-slate-500 text-[9px] sm:text-[10px] font-semibold">
                         <i class="fa-solid fa-eye-slash"></i>
-                        <span>Disensor</span>
+                        <span class="hidden sm:inline">Disensor</span>
                     </span>
-                </div>`).join('');
+                </div>
+            `).join('');
         }
 
         function renderBayarModalRekeningList() {
@@ -2256,11 +2288,11 @@
                 showToast('Cache lokal browser dibersihkan (0 KB).', 'success');
             });
         }
-        async function muatUlangDariSpreadsheet() {
+        async function muatUlangDariDataBase() {
             await withActionLock('reload_server_data', 'btnReloadServerData', async () => {
                 nextRetryTimestamp = 0; consecutiveSyncFailures = 0;
                 showToast('Memuat ulang data segar dari DataBase...', 'info');
-                await fetchAllFromSheet(false, true);
+                await fetchAllFromDataBase(false, true);
                 syncAdminKasAwalDisplay(); populateAdminRekeningForm(); syncAdminRekPreview(); updateRealLocalCacheSize();
                 showToast('Data terbaru berhasil dimuat dari DataBase!', 'success');
             });
@@ -2286,6 +2318,8 @@
             updatePinLockoutUi();
         }
         function updatePinLockoutUi(customMsg = '') {
+            const modal = document.getElementById('adminPinModal');
+            if (!modal || modal.classList.contains('hidden')) return;
             const errorBox = document.getElementById('pinErrorAlert');
             const errorMsg = document.getElementById('pinErrorMsg');
             const timerBox = document.getElementById('pinLockoutTimerBox');
@@ -2411,7 +2445,7 @@
                         if (json && (json.status === 'ok' || json.status === 'success')) {
                             if (json.expiresInMs && isAdminSessionValid()) setAdminSession(adminSessionToken, Number(json.expiresInMs));
                             if (json.data) applyServerDataToState(json.data);
-                            else fetchAllFromSheet(true, true);
+                            else fetchAllFromDataBase(true, true);
                             recordSyncSuccess();
                             return json;
                         }
@@ -2478,7 +2512,7 @@
             saveLocalCacheAndRender();
             syncAdminKasAwalDisplay(); populateAdminRekeningForm(); syncAdminRekPreview(); updateRealLocalCacheSize();
         }
-        async function fetchAllFromSheet(silent = false, forceFull = false) {
+        async function fetchAllFromDataBase(silent = false, forceFull = false) {
             if (isSyncInFlight || isMutating) return;
             if (silent && Date.now() < nextRetryTimestamp) return;
             isSyncInFlight = true;
@@ -2497,6 +2531,7 @@
             finally { isSyncInFlight = false; }
         }
 
+        // Fast Keypad dengan pointerdown agar tidak ada delay 300ms klik mobile
         function bindFastKeypad(selector, onDigit, onClear, onBackspace) {
             document.querySelectorAll(selector).forEach((btn) => {
                 if (btn.dataset.fastBound === '1') return;
@@ -2510,17 +2545,17 @@
                 btn.addEventListener('pointerdown', (e) => {
                     if (btn.disabled) return;
                     e.preventDefault();
-                    btn.classList.add('scale-95', 'bg-slate-200');
+                    btn.classList.add('is-pressed');
                     if (isClear) onClear();
                     else if (isBack) onBackspace();
                     else if (digit) onDigit(digit);
                 }, { passive: false });
 
-                const release = () => btn.classList.remove('scale-95', 'bg-slate-200');
+                const release = () => btn.classList.remove('is-pressed');
                 btn.addEventListener('pointerup', release);
                 btn.addEventListener('pointercancel', release);
                 btn.addEventListener('pointerleave', release);
-                btn.onclick = (e) => e.preventDefault();
+                btn.addEventListener('click', (e) => e.preventDefault());
             });
         }
 
@@ -2540,13 +2575,13 @@
                 syncAdminRekPreview();
                 updateRealLocalCacheSize();
             }
-            fetchAllFromSheet(false, true);
-            setInterval(() => { if (!document.hidden && !isMutating && !isSyncInFlight) fetchAllFromSheet(true, false); }, POLL_INTERVAL_MS);
-            document.addEventListener('visibilitychange', () => { if (!document.hidden && !isMutating && !isSyncInFlight) { nextRetryTimestamp = 0; fetchAllFromSheet(true, false); } });
-            window.addEventListener('online', () => { nextRetryTimestamp = 0; consecutiveSyncFailures = 0; fetchAllFromSheet(false, true); });
+            fetchAllFromDataBase(false, true);
+            setInterval(() => { if (!document.hidden && !isMutating && !isSyncInFlight) fetchAllFromDataBase(true, false); }, POLL_INTERVAL_MS);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden && !isMutating && !isSyncInFlight) { nextRetryTimestamp = 0; fetchAllFromDataBase(true, false); } });
+            window.addEventListener('online', () => { nextRetryTimestamp = 0; consecutiveSyncFailures = 0; fetchAllFromDataBase(false, true); });
             setInterval(() => {
-              if (isAdminAuthenticated && Date.now() >= adminSessionExpiresAt) clearAdminSession('Sesi admin habis.');
-              if (isAdminSessionValid() && (adminSessionExpiresAt - Date.now()) < (5 * 60 * 1000)) callAppsScriptPost({ action: 'extendSession' }, { maxRetries: 1 }).catch(() => {});
+                if (isAdminAuthenticated && Date.now() >= adminSessionExpiresAt) clearAdminSession('Sesi admin habis.');
+                if (isAdminSessionValid() && (adminSessionExpiresAt - Date.now()) < (5 * 60 * 1000)) callAppsScriptPost({ action: 'extendSession' }, { maxRetries: 1 }).catch(() => {});
             }, 30000);
 
             try {
@@ -2557,7 +2592,7 @@
                         if (dataAnggota.some(m => m.id === savedMemberId)) {
                             openMemberDashboardModal(savedMemberId);
                         }
-                    }, 400);
+                    }, 300);
                 }
             } catch (e) {}
         });
@@ -2591,8 +2626,13 @@
             const nextSig = buildDataSnapshotSignature();
             if (!force && nextSig === lastRenderedSnapshotSig) return;
             lastRenderedSnapshotSig = nextSig;
-            renderBeranda();
-            renderAdmin();
+            // Render hanya view yang sedang aktif agar jauh lebih ringan
+            const viewAdminEl = document.getElementById('viewAdmin');
+            if (viewAdminEl && !viewAdminEl.classList.contains('hidden')) {
+                renderAdmin();
+            } else {
+                renderBeranda();
+            }
         }
 
         function updateLiveClock() {
@@ -2734,15 +2774,13 @@
             document.getElementById('pinErrorAlert').classList.add('hidden');
             document.getElementById('adminPinModal').classList.remove('hidden');
             updatePinLockoutUi();
-            const r = document.getElementById('realPinInput');
-            if (r && !isPinCurrentlyLocked()) { r.value = ''; setTimeout(() => r.focus(), 100); }
+            // Tidak memanggil .focus() agar keyboard HP tidak muncul
         }
         function closePinModal() { enteredPin = ''; document.getElementById('adminPinModal').classList.add('hidden'); if (!isAdminSessionValid()) showBerandaView(); }
         function pressPinKey(digit) { if (isVerifyingPin || isPinCurrentlyLocked()) return; if (enteredPin.length < 4) { enteredPin += digit; updatePinDots(); document.getElementById('pinErrorAlert').classList.add('hidden'); } }
         function backspacePin() { if (isVerifyingPin || isPinCurrentlyLocked()) return; if (enteredPin.length > 0) { enteredPin = enteredPin.slice(0, -1); updatePinDots(); } }
         function clearPin() { if (isVerifyingPin || isPinCurrentlyLocked()) return; enteredPin = ''; updatePinDots(); document.getElementById('pinErrorAlert').classList.add('hidden'); }
-        function handlePinInputChange(val) { if (isVerifyingPin || isPinCurrentlyLocked()) return; enteredPin = val.replace(/\D/g, '').slice(0, 4); updatePinDots(); }
-        function updatePinDots() { for (let i = 0; i < 4; i++) { const d = document.getElementById(`pinDot${i}`); if (d) d.className = i < enteredPin.length ? "w-4 h-4 rounded-full bg-brand-600 border-2 border-brand-600 scale-110 transition-all duration-150 shadow-sm" : "w-4 h-4 rounded-full border-2 border-slate-300 transition-all duration-150"; } }
+        function updatePinDots() { for (let i = 0; i < 4; i++) { const d = document.getElementById(`pinDot${i}`); if (d) d.className = i < enteredPin.length ? "w-4 h-4 rounded-full bg-brand-600 border-2 border-brand-600 scale-110 transition-colors duration-75 shadow-sm" : "w-4 h-4 rounded-full border-2 border-slate-300 transition-colors duration-75"; } }
         async function submitPinLogin() {
             if (isVerifyingPin) return;
             if (isPinCurrentlyLocked()) { updatePinLockoutUi('Gagal 3 kali memasukkan PIN. Silakan tunggu 5 menit sebelum mencoba lagi.'); return; }
@@ -2753,7 +2791,7 @@
                 const res = await callAppsScriptPost({ action: 'verifyPin', pin: pinToVerify }, { maxRetries: 1 });
                 if (res && (res.status === 'ok' || res.status === 'success') && res.token) {
                     resetPinLockoutState(); setAdminSession(res.token, res.expiresInMs || ADMIN_SESSION_DURATION_MS);
-                    document.getElementById('adminPinModal').classList.add('hidden'); showAdminView(); showToast('Login Admin berhasil!', 'success'); await fetchAllFromSheet(true, true); return;
+                    document.getElementById('adminPinModal').classList.add('hidden'); showAdminView(); showToast('Login Admin berhasil!', 'success'); await fetchAllFromDataBase(true, true); return;
                 }
                 pinFailCount += 1; localStorage.setItem(PIN_FAIL_STORAGE_KEY, String(pinFailCount));
                 if (pinFailCount >= MAX_PIN_ATTEMPTS_CLIENT) setPinLockout(Date.now() + PIN_LOCKOUT_DURATION_MS, 'Gagal 3 kali memasukkan PIN. Silakan tunggu 5 menit.');
@@ -2811,6 +2849,7 @@
         const CHART_PALETTE = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4', '#f43f5e', '#84cc16'];
         function refreshChartsLayout() { requestAnimationFrame(() => { if (donutChartInstance) try { donutChartInstance.resize(); } catch (e) {} if (lineChartInstance) try { lineChartInstance.resize(); } catch (e) {} }); }
         function renderCharts(periodTransactions) {
+            if (typeof Chart === 'undefined') return;
             const donutCanvas = document.getElementById('donutChart');
             const lineCanvas = document.getElementById('lineChart');
             if (!donutCanvas || !lineCanvas) return;
@@ -2867,50 +2906,55 @@
 
             const mMasuk = new Array(12).fill(0), mKeluar = new Array(12).fill(0);
             dataTransaksi.forEach(tx => { if (tx.tanggal && tx.tanggal.startsWith(String(selectedYear))) { const idx = parseInt(tx.tanggal.split('-')[1], 10) - 1; if (idx >= 0 && idx < 12) { if (tx.tipe === 'pemasukan') mMasuk[idx] += tx.nominal; else mKeluar[idx] += tx.nominal; } } });
-            if (lineChartInstance) lineChartInstance.destroy();
-            lineChartInstance = new Chart(lineCanvas.getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: monthNames.map(m => m.slice(0, 3)),
-                    datasets: [
-                        { label: 'Pemasukan', data: mMasuk, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 5, pointBackgroundColor: '#10b981', tension: 0.35, fill: true },
-                        { label: 'Pengeluaran', data: mKeluar, borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,0.08)', borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 5, pointBackgroundColor: '#f43f5e', tension: 0.35, fill: true }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: false,
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: 'top',
-                            labels: {
-                                boxWidth: 24,
-                                boxHeight: 10,
-                                padding: 14,
-                                font: { family: 'Inter', size: 11, weight: '600' },
-                                color: '#64748b'
-                            }
-                        }
+            if (lineChartInstance) {
+                lineChartInstance.data.datasets[0].data = mMasuk;
+                lineChartInstance.data.datasets[1].data = mKeluar;
+                lineChartInstance.update('none');
+            } else {
+                lineChartInstance = new Chart(lineCanvas.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: monthNames.map(m => m.slice(0, 3)),
+                        datasets: [
+                            { label: 'Pemasukan', data: mMasuk, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 5, pointBackgroundColor: '#10b981', tension: 0.35, fill: true },
+                            { label: 'Pengeluaran', data: mKeluar, borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,0.08)', borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 5, pointBackgroundColor: '#f43f5e', tension: 0.35, fill: true }
+                        ]
                     },
-                    scales: {
-                        x: {
-                            grid: { color: 'rgba(148,163,184,0.18)' },
-                            ticks: { font: { family: 'Inter', size: 10 }, color: '#64748b' }
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top',
+                                labels: {
+                                    boxWidth: 24,
+                                    boxHeight: 10,
+                                    padding: 14,
+                                    font: { family: 'Inter', size: 11, weight: '600' },
+                                    color: '#64748b'
+                                }
+                            }
                         },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: 'rgba(148,163,184,0.18)' },
-                            ticks: {
-                                font: { family: 'Inter', size: 10 },
-                                color: '#64748b',
-                                callback: function(value) { return value.toLocaleString('id-ID'); }
+                        scales: {
+                            x: {
+                                grid: { color: 'rgba(148,163,184,0.18)' },
+                                ticks: { font: { family: 'Inter', size: 10 }, color: '#64748b' }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: 'rgba(148,163,184,0.18)' },
+                                ticks: {
+                                    font: { family: 'Inter', size: 10 },
+                                    color: '#64748b',
+                                    callback: function(value) { return value.toLocaleString('id-ID'); }
+                                }
                             }
                         }
                     }
-                }
-            });
+                });
+            }
         }
 
         // ================= ANGGOTA STATUS TAGIHAN DI BERANDA =================
@@ -2998,7 +3042,7 @@
                             </div>`;
                     }
                 }
-             const tglDisplay = status === 'lunas'
+                const tglDisplay = status === 'lunas'
                     ? (periodData.tanggalBayar || member.tanggalDaftar || '-')
                     : (member.tanggalDaftar || '-');
 
@@ -3048,7 +3092,8 @@
                     </div>`;
             }).join('');
         }
-       // ================= TRANSAKSI LIST =================
+
+        // ================= TRANSAKSI LIST =================
         function sortTransaksiTerbaru(list) {
             return [...(Array.isArray(list) ? list : [])].sort((a, b) => {
                 const dateA = String(a.tanggal || '');
@@ -3110,7 +3155,7 @@
         function getBuktiSource(mId, pKey) { const mem = buktiFotoMemory[`${mId}_${pKey}`]; if (mem) return mem; const m = dataAnggota.find(x => x.id === mId); return m && m.periods && m.periods[pKey] && m.periods[pKey].buktiFoto || null; }
         function resolveBuktiUrl(b) { return !b ? '' : (typeof b === 'string' ? b : (b.url || b.dataUrl || '')); }
         function isSafeImageUrl(url) { const s = String(url || '').trim(); if (!s) return false; if (s.startsWith('data:image/')) return true; try { const p = new URL(s); return p.protocol === 'https:' || p.protocol === 'http:'; } catch (e) { return false; } }
-        function extractGoogleDriveFileId(url) { const str = String(url || ''); const m1 = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/); if (m1) return m1[1]; const m2 = str.match(/[?&]id=([a-zA-Z0-9_-]+)/); return m2 ? m2[1] : ''; }
+        function extractFileIdFromUrl(url) { const str = String(url || ''); const m1 = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/); if (m1) return m1[1]; const m2 = str.match(/[?&]id=([a-zA-Z0-9_-]+)/); return m2 ? m2[1] : ''; }
         function openBuktiLightbox(memberId, periodKey) {
             const member = dataAnggota.find(m => m.id === memberId);
             const url = resolveBuktiUrl(getBuktiSource(memberId, periodKey));
@@ -3119,7 +3164,7 @@
                 return;
             }
             document.getElementById('lightboxTitle').innerText = `${member.nama} • ${formatPeriodKeyToShort(periodKey)}`;
-            const fileId = extractGoogleDriveFileId(url);
+            const fileId = extractFileIdFromUrl(url);
             const src = fileId ? `https://lh3.googleusercontent.com/d/${fileId}=w1200` : url;
             const fallbackSrc = fileId ? `https://drive.google.com/uc?export=view&id=${fileId}` : url;
 
@@ -3192,7 +3237,6 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
 
-                        // Kompres bertahap hingga ukuran <= targetMaxKB (satuan KB)
                         let quality = 0.78;
                         let dataUrl = canvas.toDataURL('image/jpeg', quality);
                         let approxBytes = Math.round((dataUrl.length * 3) / 4);
@@ -3203,7 +3247,6 @@
                             approxBytes = Math.round((dataUrl.length * 3) / 4);
                         }
 
-                        // Jika masih di atas target, perkecil dimensi canvas
                         while (approxBytes > targetMaxKB * 1024 && canvas.width > 480) {
                             const scale = 0.85;
                             const nextW = Math.round(canvas.width * scale);
@@ -3262,7 +3305,7 @@
             if (!draftBuktiFoto || !draftBuktiFoto.base64) { showToast('Wajib mengunggah foto bukti transfer terlebih dahulu!', 'error'); return; }
             await withActionLock(`bayar_${memberId}_${periodKey}`, 'btnKonfirmasiLunasLangsung', async () => {
                 const todayIso = new Date().toISOString().split('T')[0];
-                const buktiCopy = { ...draftBuktiFoto }; // Simpan salinan sebelum modal ditutup
+                const buktiCopy = { ...draftBuktiFoto };
                 if (!member.periods) member.periods = {};
                 member.periods[periodKey] = { ...member.periods[periodKey], status: 'pending', tanggalDiajukan: todayIso, buktiFoto: buktiCopy.dataUrl };
                 buktiFotoMemory[`${memberId}_${periodKey}`] = buktiCopy.dataUrl;
@@ -3291,670 +3334,515 @@
             navigator.clipboard.writeText(rawRek).then(() => showToast(`Nomor Rekening ${accountIndex} disalin!`, 'success'));
         }
 
-        // ================= RIWAYAT IURAN LINTAS BULAN (OTOMATIS TAHUN BERJALAN) =================
-        function generateMemberPeriodKeys(member) {
-            const keys = new Set();
-            const minPk = `${REKAP_MIN_YEAR}-${String(REKAP_MIN_MONTH).padStart(2, '0')}`;
-            const currentRealYear = getCurrentRealYear();
-            const maxYear = currentRealYear + 1;
-
-            let startYear = REKAP_MIN_YEAR;
-            if (member && member.tanggalDaftar && /^\d{4}-\d{2}/.test(member.tanggalDaftar)) {
-                const regYear = parseInt(member.tanggalDaftar.slice(0, 4), 10);
-                if (!isNaN(regYear) && regYear < startYear) startYear = regYear;
-            }
-
+       // ================= RIWAYAT IURAN LINTAS BULAN (OTOMATIS +1 TAHUN KE DEPAN) =================
+        function getRiwayatMaxYear(member) {
+            const baseYear = Math.max(
+                REKAP_MIN_YEAR,
+                getCurrentRealYear(),
+                Number(selectedYear) || 0
+            );
+            let maxDataYear = baseYear;
             if (member && member.periods) {
                 Object.keys(member.periods).forEach(pk => {
                     if (/^\d{4}-\d{2}$/.test(pk)) {
-                        keys.add(pk);
                         const y = parseInt(pk.slice(0, 4), 10);
-                        if (!isNaN(y) && y < startYear) startYear = y;
+                        if (y > maxDataYear) maxDataYear = y;
                     }
                 });
             }
-
-            for (let y = startYear; y <= maxYear; y++) {
-                for (let m = 1; m <= 12; m++) {
-                    const pk = `${y}-${String(m).padStart(2, '0')}`;
-                    if (y === REKAP_MIN_YEAR && pk < minPk) continue;
-                    keys.add(pk);
-                }
+            return maxDataYear + 1;
+        }
+        
+        function generateMemberPeriodKeys(member) {
+            const keys = new Set();
+            const minPk = `${REKAP_MIN_YEAR}-${String(REKAP_MIN_MONTH).padStart(2, '0')}`;
+            const maxYear = getRiwayatMaxYear(member);
+            const maxPk = `${maxYear}-12`;
+        
+            const startPkRaw = member.tanggalDaftar ? member.tanggalDaftar.slice(0, 7) : minPk;
+            const startPk = startPkRaw < minPk ? minPk : startPkRaw;
+            const [sY, sM] = startPk.split('-').map(Number);
+            const [eY, eM] = maxPk.split('-').map(Number);
+        
+            let y = sY, m = sM;
+            while (y < eY || (y === eY && m <= eM)) {
+                keys.add(`${y}-${String(m).padStart(2, '0')}`);
+                m++;
+                if (m > 12) { m = 1; y++; }
             }
-
-            return Array.from(keys).sort();
+            if (member.periods) {
+                Object.keys(member.periods).forEach(pk => {
+                    if (/^\d{4}-\d{2}$/.test(pk) && pk >= minPk) keys.add(pk);
+                });
+            }
+            return Array.from(keys).sort((a, b) => b.localeCompare(a));
         }
-
-        function populateRiwayatYearFilter(member, keys) {
-            const select = document.getElementById('riwayatTahunFilter');
-            if (!select) return;
-
-            const prevValue = select.value || 'all';
-            const yearsSet = new Set();
-
-            keys.forEach(pk => {
-                const y = parseInt(pk.slice(0, 4), 10);
-                if (!isNaN(y)) yearsSet.add(y);
-            });
-
-            const currentRealYear = getCurrentRealYear();
-            yearsSet.add(currentRealYear);
-            yearsSet.add(currentRealYear + 1);
-
-            const years = Array.from(yearsSet).sort((a, b) => b - a);
-            const minYear = years[years.length - 1];
-            const maxYear = years[0];
-
-            let html = `<option value="all">Semua Tahun (${minYear}–${maxYear})</option>`;
-            years.forEach(y => {
-                html += `<option value="${y}">Tahun ${y}</option>`;
-            });
-
-            select.innerHTML = html;
-            select.value = Array.from(select.options).some(opt => opt.value === prevValue)
-                ? prevValue
-                : String(currentRealYear);
-        }
-
+        
         function openRiwayatAnggotaModal(memberId) {
             const member = dataAnggota.find(m => m.id === memberId);
             if (!member) return;
-
             activeRiwayatAnggotaId = memberId;
+        
             document.getElementById('riwayatAnggotaNama').innerText = member.nama;
-            document.getElementById('riwayatAnggotaMeta').innerText =
-                `Iuran: ${formatRupiah(member.iuran)} / bulan · Terdaftar: ${member.tanggalDaftar || '-'}`;
-
-            const keys = generateMemberPeriodKeys(member);
-            populateRiwayatYearFilter(member, keys);
+            document.getElementById('riwayatAnggotaMeta').innerText = `Iuran: ${formatRupiah(member.iuran)} / bulan · Terdaftar: ${member.tanggalDaftar || '-'}`;
+        
+            const allKeys = generateMemberPeriodKeys(member);
+            const maxYear = getRiwayatMaxYear(member);
+            const startYear = Math.min(
+                REKAP_MIN_YEAR,
+                ...(allKeys.length ? [parseInt(allKeys[allKeys.length - 1].slice(0, 4), 10)] : [REKAP_MIN_YEAR])
+            );
+        
+            const yearsSet = new Set(allKeys.map(k => k.slice(0, 4)));
+            for (let yr = startYear; yr <= maxYear; yr++) {
+                yearsSet.add(String(yr));
+            }
+            const years = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+        
+            const selectEl = document.getElementById('riwayatTahunFilter');
+            selectEl.innerHTML =
+                `<option value="all">Semua Tahun</option>` +
+                years.map(yr => `<option value="${yr}">${yr}</option>`).join('');
+            selectEl.value = 'all';
+        
             renderRiwayatAnggotaList();
             document.getElementById('riwayatAnggotaModal').classList.remove('hidden');
         }
-
+        
         function closeRiwayatAnggotaModal() {
             document.getElementById('riwayatAnggotaModal').classList.add('hidden');
             activeRiwayatAnggotaId = null;
         }
-
-          function renderRiwayatAnggotaList() {
+        
+        function renderRiwayatAnggotaList() {
+            if (!activeRiwayatAnggotaId) return;
             const member = dataAnggota.find(m => m.id === activeRiwayatAnggotaId);
             if (!member) return;
-
-            const allKeys = generateMemberPeriodKeys(member);
-            const yearFilter = document.getElementById('riwayatTahunFilter')?.value || 'all';
-
-            const keys = yearFilter === 'all'
-                ? allKeys
-                : allKeys.filter(pk => pk.startsWith(`${yearFilter}-`));
-
-            let lunas = 0, pending = 0, belum = 0;
-
-            const rowsHtml = keys.map(pk => {
-                const pData = (member.periods && member.periods[pk]) || {};
-                const st = pData.status || pData.statusBayar || 'belum';
-                if (st === 'lunas') lunas++;
-                else if (st === 'pending') pending++;
-                else belum++;
-
-                const badgeClass = st === 'lunas'
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : (st === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700');
-
-                const statusLabel = st === 'lunas'
-                    ? 'Lunas'
-                    : (st === 'pending' ? 'Menunggu' : 'Belum Bayar');
-
-                const subText = st === 'lunas'
-                    ? `Dibayar: ${escapeHtml(pData.tanggalBayar || '-')}`
+        
+            const yearFilter = document.getElementById('riwayatTahunFilter').value;
+            let keys = generateMemberPeriodKeys(member);
+            if (yearFilter !== 'all') {
+                keys = keys.filter(k => k.startsWith(yearFilter));
+            }
+        
+            let cL = 0, cP = 0, cB = 0;
+            const rows = keys.map(pk => {
+                const pd = (member.periods && member.periods[pk]) ? member.periods[pk] : {};
+                const st = pd.status || pd.statusBayar || 'belum';
+                if (st === 'lunas') cL++;
+                else if (st === 'pending') cP++;
+                else cB++;
+        
+                const buktiUrl = resolveBuktiUrl(getBuktiSource(member.id, pk));
+                const hasBukti = Boolean(buktiUrl && isSafeImageUrl(buktiUrl));
+        
+                const badge = st === 'lunas'
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Lunas</span>'
                     : (st === 'pending'
-                        ? `Diajukan: ${escapeHtml(pData.tanggalDiajukan || '-')}`
-                        : (pData.alasanTolak
-                            ? `Ditolak: ${escapeHtml(pData.alasanTolak)}`
-                            : `Nominal: ${formatRupiah(member.iuran)}`));
-
-                const hasBukti = Boolean(resolveBuktiUrl(getBuktiSource(member.id, pk)));
-                let rightButtons = '';
+                        ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Menunggu</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Belum</span>');
+        
+                const btnBukti = hasBukti
+                    ? `<button type="button" onclick="openBuktiLightbox('${escapeJs(member.id)}', '${pk}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition"><i class="fa-regular fa-image"></i> Lihat Bukti</button>`
+                    : '';
+        
+                let actionGroup = '';
                 if (st === 'lunas') {
-                    rightButtons = `
+                    actionGroup = `
                         <div class="flex items-center gap-1.5 shrink-0">
-                            ${hasBukti ? `<button type="button" onclick="openBuktiLightbox('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-xl text-[11px] font-bold transition">Bukti</button>` : ''}
-                            <button type="button" onclick="openKuitansiModal('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="btn-kuitansi-cream px-2.5 py-1 rounded-xl text-[11px] font-bold transition">Kuitansi</button>
+                            ${btnBukti}
+                            <button type="button" onclick="openKuitansiModal('${escapeJs(member.id)}', '${pk}')" class="btn-kuitansi-cream px-2.5 py-1 rounded-lg text-[10px] font-bold">Kuitansi</button>
                         </div>`;
                 } else if (st === 'pending') {
-                    rightButtons = hasBukti
-                        ? `<button type="button" onclick="openBuktiLightbox('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-xl text-[11px] font-bold transition shrink-0">Bukti</button>`
-                        : '';
+                    actionGroup = `
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${btnBukti}
+                            <button type="button" onclick="openTagihanModal('${escapeJs(member.id)}', '${pk}')" class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] font-bold">Detail</button>
+                        </div>`;
                 } else {
-                    rightButtons = `
-                        <button type="button" onclick="closeRiwayatAnggotaModal(); openBayarModal('${escapeHtml(member.id)}', '${escapeHtml(pk)}')" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3.5 py-1.5 rounded-xl text-[11px] font-bold transition shrink-0 shadow-2xs">
-                            Bayar
-                        </button>`;
+                    actionGroup = `<button type="button" onclick="closeRiwayatAnggotaModal(); openBayarModal('${escapeJs(member.id)}', '${pk}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0">Bayar</button>`;
+                }
+        
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="font-bold text-slate-900 text-xs">${formatPeriodKeyToShort(pk)}</span>
+                            <div class="mt-0.5">${badge}</div>
+                        </div>
+                        ${actionGroup}
+                    </div>`;
+            }).join('');
+        
+            document.getElementById('riwayatCountLunas').innerText = `${cL} bln`;
+            document.getElementById('riwayatCountPending').innerText = `${cP} bln`;
+            document.getElementById('riwayatCountBelum').innerText = `${cB} bln`;
+            document.getElementById('riwayatAnggotaBody').innerHTML = rows;
+        }
+        // ================= RENDER ADMIN & ACTIONS =================
+        function switchAdminSubTab(tab) {
+            ['transaksi', 'anggota', 'kasAwal'].forEach(t => {
+                document.getElementById(`adminSub${t.charAt(0).toUpperCase() + t.slice(1)}`)?.classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(t === 'transaksi' ? 'subTabTx' : (t === 'anggota' ? 'subTabAnggota' : 'subTabKasAwal'));
+                if (btn) btn.className = t === tab ? 'px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 text-white shadow-sm transition flex items-center gap-2 whitespace-nowrap relative' : 'px-4 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center gap-2 whitespace-nowrap relative';
+            });
+            if (tab === 'kasAwal') { syncAdminKasAwalDisplay(); populateAdminRekeningForm(); syncAdminRekPreview(); updateRealLocalCacheSize(); }
+            else if (tab === 'anggota') renderAdminAnggota();
+            else renderAdminTransaksi();
+        }
+        function renderAdmin() {
+            const pCount = dataAnggota.reduce((acc, m) => acc + (m.periods ? Object.values(m.periods).filter(p => (p.status || p.statusBayar) === 'pending').length : 0), 0);
+            const b = document.getElementById('adminPendingBadge');
+            if (b) { b.innerText = pCount; b.classList.toggle('hidden', pCount === 0); }
+            renderAdminTransaksi(); renderAdminAnggota(); syncAdminKasAwalDisplay(); syncAdminRekPreview(); updateRealLocalCacheSize();
+        }
+        function renderAdminTransaksi() {
+            const tbody = document.getElementById('transaksiAdminBody'); if (!tbody) return;
+            const list = sortTransaksiTerbaru(dataTransaksi);
+            if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada data transaksi.</td></tr>`; return; }
+            tbody.innerHTML = list.map(tx => {
+                const isM = tx.tipe === 'pemasukan';
+                return `<tr class="hover:bg-slate-50 transition"><td class="p-3.5 font-medium whitespace-nowrap">${escapeHtml(tx.tanggal || '-')}</td><td class="p-3.5"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${isM ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isM ? 'Masuk' : 'Keluar'}</span></td><td class="p-3.5 font-semibold text-slate-700">${escapeHtml(tx.kategori || '-')}</td><td class="p-3.5 text-slate-500 max-w-xs truncate">${escapeHtml(tx.keterangan || '-')}</td><td class="p-3.5 text-right font-bold whitespace-nowrap ${isM ? 'text-emerald-600' : 'text-rose-600'}">${isM ? '+' : '-'} ${formatRupiah(tx.nominal)}</td><td class="p-3.5 text-center whitespace-nowrap"><button onclick="openModalEditTransaksi('${escapeHtml(tx.id)}')" class="text-amber-600 hover:bg-amber-50 p-1.5 rounded-lg"><i class="fa-solid fa-pen"></i></button><button onclick="deleteTransaksi('${escapeHtml(tx.id)}')" class="text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            }).join('');
+        }
+        function setAdminAnggotaStatusFilter(st) {
+            activeAdminMemberStatusFilter = st;
+            ['semua', 'belum', 'pending', 'lunas'].forEach(k => {
+                const el = document.getElementById(`btnAdminStatus${k.charAt(0).toUpperCase() + k.slice(1)}`);
+                if (el) el.className = k === st ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold bg-white text-slate-800 shadow-sm transition whitespace-nowrap' : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition whitespace-nowrap';
+            });
+            renderAdminAnggota();
+        }
+        function renderAdminAnggota() {
+            const container = document.getElementById('anggotaAdminList');
+            if (!container) return;
+            const query = (document.getElementById('searchAdminAnggotaInput')?.value || '').toLowerCase().trim();
+            const pk = getAdminTargetPeriodKey();
+            let cS = 0, cB = 0, cP = 0, cL = 0;
+
+            dataAnggota.forEach(m => {
+                const st = (m.periods && m.periods[pk] && (m.periods[pk].status || m.periods[pk].statusBayar)) || 'belum';
+                cS++;
+                if (st === 'lunas') cL++;
+                else if (st === 'pending') cP++;
+                else cB++;
+            });
+
+            document.getElementById('adminCountStatusSemua').innerText = cS;
+            document.getElementById('adminCountStatusBelum').innerText = cB;
+            document.getElementById('adminCountStatusPending').innerText = cP;
+            document.getElementById('adminCountStatusLunas').innerText = cL;
+
+            const filtered = dataAnggota.filter(m => {
+                const st = (m.periods && m.periods[pk] && (m.periods[pk].status || m.periods[pk].statusBayar)) || 'belum';
+                if (activeAdminMemberStatusFilter !== 'semua' && st !== activeAdminMemberStatusFilter) return false;
+                if (query && !m.nama.toLowerCase().includes(query) && !String(m.noHp || '').includes(query)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">Tidak ada anggota untuk filter ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(m => {
+                const pd = (m.periods && m.periods[pk]) ? m.periods[pk] : {};
+                const st = pd.status || pd.statusBayar || 'belum';
+                const buktiUrl = resolveBuktiUrl(getBuktiSource(m.id, pk));
+                const isNon = String(m.statusAktif || 'aktif').toLowerCase() === 'nonaktif';
+
+                const sB = st === 'lunas'
+                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Lunas (${escapeHtml(pd.tanggalBayar || '-')})</span>`
+                    : (st === 'pending'
+                        ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Menunggu Konfirmasi</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Belum Bayar</span>`);
+
+                const waNum = formatWaNumber(m.noHp);
+                const periodeLabel = formatPeriodKeyToShort(pk);
+                const normRek = normalizeInfoRekening(infoRekening);
+
+                const rekLines = [];
+                if (normRek.bank1 || normRek.noRek1) {
+                    rekLines.push(`• ${normRek.bank1 || 'Rekening 1'}: ${normRek.noRek1 || '-'}${normRek.atasNama1 ? ` a.n. ${normRek.atasNama1}` : ''}`);
+                }
+                if (normRek.bank2 || normRek.noRek2) {
+                    rekLines.push(`• ${normRek.bank2 || 'Rekening 2'}: ${normRek.noRek2 || '-'}${normRek.atasNama2 ? ` a.n. ${normRek.atasNama2}` : ''}`);
+                }
+                const rekText = rekLines.length > 0 ? `\n\nTransfer ke rekening bendahara:\n${rekLines.join('\n')}` : '';
+
+                const waMsg = `Halo Kak ${m.nama}, mengingatkan tagihan iuran kas bulan *${periodeLabel}* sebesar *${formatRupiah(m.iuran)}* belum lunas.${rekText}\n\nMohon konfirmasi melalui aplikasi Buku Kas Modern setelah melakukan pembayaran. Terima kasih!`;
+                const waBtn = waNum
+                    ? `<a href="https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-[11px] px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition"><i class="fa-brands fa-whatsapp"></i> Ingatkan</a>`
+                    : '';
+
+                const btnLihatBukti = (buktiUrl && isSafeImageUrl(buktiUrl))
+                    ? `<button type="button" onclick="openBuktiLightbox('${escapeHtml(m.id)}', '${pk}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-[11px] px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition"><i class="fa-regular fa-image"></i> Bukti</button>`
+                    : '';
+
+                let actionBtns = '';
+                if (st === 'pending') {
+                    actionBtns = `
+                        ${btnLihatBukti}
+                        <button type="button" onclick="verifikasiPembayaran('${escapeHtml(m.id)}', '${pk}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-xl transition">Terima</button>
+                        <button type="button" onclick="openTolakModal('${escapeHtml(m.id)}', '${pk}')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-xl transition">Tolak</button>`;
+                } else if (st === 'lunas') {
+                    actionBtns = `
+                        ${btnLihatBukti}
+                        <button type="button" onclick="openKuitansiModal('${escapeHtml(m.id)}', '${pk}')" class="btn-kuitansi-cream font-bold text-[11px] px-2.5 py-1.5 rounded-xl transition">Kuitansi</button>
+                        <button type="button" onclick="batalLunas('${escapeHtml(m.id)}', '${pk}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-[11px] px-2.5 py-1.5 rounded-xl transition">Batal</button>`;
+                } else {
+                    actionBtns = `
+                        <button type="button" onclick="tandaiLunas('${escapeHtml(m.id)}', '${pk}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-xl transition">Lunas</button>
+                        ${waBtn}`;
                 }
 
                 return `
-                    <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-extrabold text-slate-900">${escapeHtml(formatPeriodKeyToShort(pk))}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${statusLabel}</span>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-2xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(m.nama)} ${isNon ? '<span class="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-md ml-1">Nonaktif</span>' : ''}</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">HP: <span class="font-mono">${escapeHtml(getDisplayPhoneNumber(m))}</span> · ${formatRupiah(m.iuran)}</p>
+                                <div class="mt-1.5">${sB}</div>
                             </div>
-                            <span class="text-[11px] ${pData.alasanTolak && st === 'belum' ? 'text-rose-600' : 'text-slate-500'} block mt-0.5">${subText}</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="openModalEditAnggota('${escapeHtml(m.id)}')" class="w-7 h-7 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center text-xs transition"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="deleteAnggota('${escapeHtml(m.id)}')" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition"><i class="fa-solid fa-trash"></i></button>
+                            </div>
                         </div>
-                        ${rightButtons}
+                        <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100">
+                            ${actionBtns}
+                        </div>
                     </div>`;
             }).join('');
-
-            document.getElementById('riwayatAnggotaBody').innerHTML =
-                rowsHtml || `<div class="text-center py-6 text-xs text-slate-400">Tidak ada data periode untuk tahun ini.</div>`;
-
-            document.getElementById('riwayatCountLunas').innerText = `${lunas} bln`;
-            document.getElementById('riwayatCountPending').innerText = `${pending} bln`;
-            document.getElementById('riwayatCountBelum').innerText = `${belum} bln`;
         }
-
-        function openKuitansiModal(memberId, periodKey) {
-            const member = dataAnggota.find(m => m.id === memberId); if (!member) return;
-            const pData = (member.periods && member.periods[periodKey]) || {};
-            const noKuitansi = `BKM-${periodKey.replace('-', '')}-${String(member.id).slice(-4).toUpperCase()}`;
-            const rawBendahara = normalizeInfoRekening(infoRekening).atasNama1 || 'Bendahara';
-            const bendaharaDisplay = isAdminSessionValid() ? rawBendahara : maskTwoFrontTwoBack(rawBendahara);
-
-            document.getElementById('kuitansiNo').innerText = noKuitansi;
-            document.getElementById('kuitansiNama').innerText = member.nama;
-            document.getElementById('kuitansiKeperluan').innerText = `Iuran Kas Bulan ${formatPeriodKeyToShort(periodKey)}`;
-            document.getElementById('kuitansiTanggal').innerText = pData.tanggalBayar || '-';
-            document.getElementById('kuitansiBendahara').innerText = bendaharaDisplay;
-            document.getElementById('kuitansiNominal').innerText = formatRupiah(member.iuran);
-
-            const buktiRow = document.getElementById('kuitansiBuktiRow');
-            const buktiBtn = document.getElementById('btnKuitansiLihatBukti');
-            const buktiUrl = resolveBuktiUrl(getBuktiSource(member.id, periodKey));
-            if (buktiRow && buktiBtn) {
-                buktiRow.classList.remove('hidden');
-                if (buktiUrl && isSafeImageUrl(buktiUrl)) {
-                    buktiBtn.disabled = false;
-                    buktiBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-[11px] transition';
-                    buktiBtn.innerHTML = '<i class="fa-regular fa-image"></i><span>Lihat Bukti Transfer</span>';
-                    buktiBtn.onclick = () => openBuktiLightbox(member.id, periodKey);
-                } else {
-                    buktiBtn.disabled = true;
-                    buktiBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 font-semibold text-[11px] cursor-not-allowed';
-                    buktiBtn.innerHTML = '<i class="fa-regular fa-image"></i><span>Belum Ada Bukti</span>';
-                    buktiBtn.onclick = null;
-                }
-            }
-
-            activeKuitansiText = `KUITANSI LUNAS - BUKU KAS MODERN\nNo: ${noKuitansi}\nNama: ${member.nama}\nUntuk: Iuran Kas ${formatPeriodKeyToShort(periodKey)}\nNominal: ${formatRupiah(member.iuran)}\nTanggal Lunas: ${pData.tanggalBayar || '-'}\nStatus: LUNAS`;
-            document.getElementById('kuitansiModal').classList.remove('hidden');
+        async function verifikasiPembayaran(mId, pk) {
+            const m = dataAnggota.find(x => x.id === mId); if (!m) return;
+            const prev = JSON.stringify(dataAnggota); const t = new Date().toISOString().split('T')[0];
+            if (!m.periods) m.periods = {}; m.periods[pk] = { ...m.periods[pk], status: 'lunas', tanggalBayar: t }; saveLocalCacheAndRender();
+            await callAppsScriptPost({ action: 'verifikasiPembayaran', anggotaId: mId, periodKey: pk, tanggalBayar: t, nama: m.nama, nominal: m.iuran }, { rollbackFn: () => { dataAnggota = JSON.parse(prev); } });
+            showToast(`Tagihan ${m.nama} diterima (Lunas).`, 'success');
         }
-
-        function closeKuitansiModal() {
-            const modal = document.getElementById('kuitansiModal');
-            if (modal) modal.classList.add('hidden');
+        async function tandaiLunas(mId, pk) {
+            const m = dataAnggota.find(x => x.id === mId); if (!m) return;
+            const prev = JSON.stringify(dataAnggota); const t = new Date().toISOString().split('T')[0];
+            if (!m.periods) m.periods = {}; m.periods[pk] = { ...m.periods[pk], status: 'lunas', tanggalBayar: t }; saveLocalCacheAndRender();
+            await callAppsScriptPost({ action: 'tandaiLunas', anggotaId: mId, periodKey: pk, tanggalBayar: t, nama: m.nama, nominal: m.iuran }, { rollbackFn: () => { dataAnggota = JSON.parse(prev); } });
+            showToast(`${m.nama} ditandai Lunas.`, 'success');
         }
-
-        function copyKuitansiTeks() {
-            if (!activeKuitansiText) {
-                showToast('Teks kuitansi belum tersedia.', 'error');
+        async function batalLunas(mId, pk) {
+            const m = dataAnggota.find(x => x.id === mId); if (!m) return;
+            const prev = JSON.stringify(dataAnggota);
+            if (m.periods && m.periods[pk]) m.periods[pk] = { status: 'belum', tanggalBayar: '', alasanTolak: '' }; saveLocalCacheAndRender();
+            await callAppsScriptPost({ action: 'batalLunas', anggotaId: mId, periodKey: pk }, { rollbackFn: () => { dataAnggota = JSON.parse(prev); } });
+            showToast(`Status lunas ${m.nama} dibatalkan.`, 'info');
+        }
+        function openTolakModal(mId, pk) {
+            const m = dataAnggota.find(x => x.id === mId); if (!m) return;
+            document.getElementById('tolakAnggotaId').value = mId; document.getElementById('tolakPeriodKey').value = pk;
+            document.getElementById('tolakNamaAnggota').innerText = m.nama; document.getElementById('tolakPeriodeBadge').innerText = formatPeriodKeyToShort(pk);
+            document.getElementById('inputAlasanTolak').value = ''; document.getElementById('tolakModal').classList.remove('hidden');
+        }
+        function closeTolakModal() { document.getElementById('tolakModal').classList.add('hidden'); }
+        function setQuickAlasanTolak(txt) { document.getElementById('inputAlasanTolak').value = txt; }
+        async function submitTolakKonfirmasi(e) {
+            e.preventDefault();
+            const mId = document.getElementById('tolakAnggotaId').value;
+            const pk = document.getElementById('tolakPeriodKey').value;
+            const alasan = document.getElementById('inputAlasanTolak').value.trim();
+            if (!alasan) {
+                showToast('Mohon isi alasan penolakan.', 'error');
                 return;
             }
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(activeKuitansiText)
-                    .then(() => showToast('Teks kuitansi berhasil disalin!', 'success'))
-                    .catch(() => showToast('Gagal menyalin teks kuitansi.', 'error'));
-            } else {
-                const ta = document.createElement('textarea');
-                ta.value = activeKuitansiText;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                ta.remove();
-                showToast('Teks kuitansi berhasil disalin!', 'success');
-            }
-        }
+            const m = dataAnggota.find(x => x.id === mId);
+            if (!m) return;
 
-        // ================= PANEL ADMIN =================
-        function switchAdminSubTab(tabName) {
-            document.getElementById('adminSubTransaksi').classList.toggle('hidden', tabName !== 'transaksi');
-            document.getElementById('adminSubAnggota').classList.toggle('hidden', tabName !== 'anggota');
-            document.getElementById('adminSubKasAwal').classList.toggle('hidden', tabName !== 'kasAwal');
-            ['subTabTx', 'subTabAnggota', 'subTabKasAwal'].forEach(id => { document.getElementById(id).className = "px-4 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center gap-2 whitespace-nowrap relative"; });
-            const activeId = tabName === 'transaksi' ? 'subTabTx' : (tabName === 'anggota' ? 'subTabAnggota' : 'subTabKasAwal');
-            document.getElementById(activeId).className = "px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 text-white shadow-sm transition flex items-center gap-2 whitespace-nowrap relative";
-            if (tabName === 'kasAwal') { syncAdminKasAwalDisplay(); populateAdminRekeningForm(); syncAdminRekPreview(); updateRealLocalCacheSize(); }
+            await withActionLock(`tolak_${mId}_${pk}`, 'btnSubmitTolak', async () => {
+                const prev = JSON.stringify(dataAnggota);
+                const prevBuktiMem = buktiFotoMemory[`${mId}_${pk}`];
+                if (!m.periods) m.periods = {};
+                m.periods[pk] = { status: 'belum', tanggalBayar: '', alasanTolak: alasan, buktiFoto: '' };
+                delete buktiFotoMemory[`${mId}_${pk}`];
+                closeTolakModal();
+                saveLocalCacheAndRender();
+                await callAppsScriptPost(
+                    { action: 'tolakKonfirmasi', anggotaId: mId, periodKey: pk, alasanTolak: alasan },
+                    {
+                        rollbackFn: () => {
+                            dataAnggota = JSON.parse(prev);
+                            if (prevBuktiMem) buktiFotoMemory[`${mId}_${pk}`] = prevBuktiMem;
+                        }
+                    }
+                );
+                showToast('Pengajuan pembayaran ditolak. File bukti tetap tersimpan di DataBase.', 'info');
+            });
         }
-        function renderAdmin() {
-            const pKey = getAdminTargetPeriodKey();
-            const pendingCount = dataAnggota.filter(a => a.periods && a.periods[pKey] && (a.periods[pKey].status || a.periods[pKey].statusBayar) === 'pending').length;
-            const badge = document.getElementById('adminPendingBadge');
-            if (badge) { badge.innerText = pendingCount; badge.classList.toggle('hidden', pendingCount === 0); }
-            renderAdminTransaksi();
-            renderAdminAnggota();
-        }
-        function renderAdminTransaksi() {
-            const tbody = document.getElementById('transaksiAdminBody');
-            const list = sortTransaksiTerbaru(dataTransaksi);
-            if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada transaksi.</td></tr>`; return; }
-            tbody.innerHTML = list.map(tx => {
-                const isMasuk = tx.tipe === 'pemasukan';
-                return `<tr class="hover:bg-slate-50 transition"><td class="p-3.5 font-medium whitespace-nowrap">${escapeHtml(tx.tanggal)}</td><td class="p-3.5"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${isMasuk ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${tx.tipe}</span></td><td class="p-3.5 font-semibold text-slate-800">${escapeHtml(tx.kategori)}</td><td class="p-3.5 text-slate-600 max-w-xs truncate">${escapeHtml(tx.keterangan || '-')}</td><td class="p-3.5 text-right font-bold whitespace-nowrap ${isMasuk ? 'text-emerald-600' : 'text-rose-600'}">${formatRupiah(tx.nominal)}</td><td class="p-3.5 text-center whitespace-nowrap"><button type="button" onclick="openModalEditTransaksi('${escapeHtml(tx.id)}')" class="text-amber-600 hover:bg-amber-50 p-1.5 rounded-lg transition mr-1"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="hapusTransaksi('${escapeHtml(tx.id)}')" class="text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg transition"><i class="fa-solid fa-trash"></i></button></td></tr>`;
-            }).join('');
-        }
-        function openModalTambahTransaksi() { document.getElementById('modalTxTitle').innerText = 'Tambah Transaksi Baru'; document.getElementById('txEditId').value = ''; document.getElementById('txTipe').value = 'pemasukan'; document.getElementById('txTanggal').value = new Date().toISOString().split('T')[0]; document.getElementById('txKategori').value = ''; document.getElementById('txNominal').value = ''; document.getElementById('txKeterangan').value = ''; document.getElementById('transaksiModal').classList.remove('hidden'); }
+        function openModalTambahTransaksi() { document.getElementById('modalTxTitle').innerText = 'Tambah Transaksi'; document.getElementById('txEditId').value = ''; document.getElementById('txTipe').value = 'pemasukan'; document.getElementById('txTanggal').value = new Date().toISOString().split('T')[0]; document.getElementById('txKategori').value = ''; document.getElementById('txNominal').value = ''; document.getElementById('txKeterangan').value = ''; document.getElementById('transaksiModal').classList.remove('hidden'); }
         function openModalEditTransaksi(id) { const tx = dataTransaksi.find(t => t.id === id); if (!tx) return; document.getElementById('modalTxTitle').innerText = 'Edit Transaksi'; document.getElementById('txEditId').value = tx.id; document.getElementById('txTipe').value = tx.tipe; document.getElementById('txTanggal').value = tx.tanggal; document.getElementById('txKategori').value = tx.kategori; document.getElementById('txNominal').value = tx.nominal; document.getElementById('txKeterangan').value = tx.keterangan || ''; document.getElementById('transaksiModal').classList.remove('hidden'); }
         function closeModalTransaksi() { document.getElementById('transaksiModal').classList.add('hidden'); }
         async function handleSaveTransaksi(e) {
             e.preventDefault();
-            const id = document.getElementById('txEditId').value;
-            const payloadTx = { id: id || `TX_${Date.now()}`, tipe: document.getElementById('txTipe').value, tanggal: document.getElementById('txTanggal').value, kategori: document.getElementById('txKategori').value.trim(), nominal: parseFloat(document.getElementById('txNominal').value) || 0, keterangan: document.getElementById('txKeterangan').value.trim() };
+            const editId = document.getElementById('txEditId').value;
+            const obj = { id: editId || `TX-${Date.now()}`, tipe: document.getElementById('txTipe').value, tanggal: document.getElementById('txTanggal').value, kategori: document.getElementById('txKategori').value.trim(), nominal: parseFloat(document.getElementById('txNominal').value) || 0, keterangan: document.getElementById('txKeterangan').value.trim() };
             await withActionLock('save_tx', 'btnSaveTx', async () => {
-                const prev = [...dataTransaksi];
-                if (id) dataTransaksi = dataTransaksi.map(t => t.id === id ? payloadTx : t); else dataTransaksi.push(payloadTx);
+                const prev = JSON.stringify(dataTransaksi);
+                if (editId) { const i = dataTransaksi.findIndex(t => t.id === editId); if (i !== -1) dataTransaksi[i] = obj; } else dataTransaksi.push(obj);
                 closeModalTransaksi(); saveLocalCacheAndRender();
-                const res = await callAppsScriptPost({ action: 'saveTransaksi', transaksi: payloadTx }, { rollbackFn: () => { dataTransaksi = prev; } });
-                if (res && (res.status === 'ok' || res.status === 'success')) showToast('Transaksi disimpan!', 'success');
+                await callAppsScriptPost({ action: 'saveTransaksi', transaksi: obj }, { rollbackFn: () => { dataTransaksi = JSON.parse(prev); } });
+                showToast('Transaksi disimpan!', 'success');
             });
         }
-        async function hapusTransaksi(id) {
-            if (!confirm('Hapus transaksi ini dari DataBase?')) return;
-            const prev = [...dataTransaksi]; dataTransaksi = dataTransaksi.filter(t => t.id !== id); saveLocalCacheAndRender();
-            const res = await callAppsScriptPost({ action: 'deleteTransaksi', id }, { rollbackFn: () => { dataTransaksi = prev; } });
-            if (res && (res.status === 'ok' || res.status === 'success')) showToast('Transaksi dihapus!', 'success');
+        async function deleteTransaksi(id) {
+            if (!confirm('Hapus transaksi ini?')) return;
+            const prev = JSON.stringify(dataTransaksi); dataTransaksi = dataTransaksi.filter(t => t.id !== id); saveLocalCacheAndRender();
+            await callAppsScriptPost({ action: 'deleteTransaksi', id }, { rollbackFn: () => { dataTransaksi = JSON.parse(prev); } });
+            showToast('Transaksi dihapus.', 'info');
         }
-
-  function setAdminAnggotaStatusFilter(st) {
-            activeAdminMemberStatusFilter = st;
-            const btns = {
-                semua: document.getElementById('btnAdminStatusSemua'),
-                belum: document.getElementById('btnAdminStatusBelum'),
-                pending: document.getElementById('btnAdminStatusPending'),
-                lunas: document.getElementById('btnAdminStatusLunas')
-            };
-            const counts = {
-                semua: document.getElementById('adminCountStatusSemua'),
-                belum: document.getElementById('adminCountStatusBelum'),
-                pending: document.getElementById('adminCountStatusPending'),
-                lunas: document.getElementById('adminCountStatusLunas')
-            };
-            Object.entries(btns).forEach(([k, el]) => {
-                if (!el) return;
-                const isActive = k === st;
-                el.className = isActive
-                    ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold bg-white text-slate-800 shadow-sm transition whitespace-nowrap'
-                    : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition whitespace-nowrap';
-                if (counts[k]) {
-                    counts[k].className = isActive
-                        ? 'px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-800 tabular-nums'
-                        : 'px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-200/80 text-slate-600 tabular-nums';
-                }
-            });
-            renderAdminAnggota();
-        }
-
-            function kirimPengingatWa(memberId, periodKey) {
-            const member = dataAnggota.find(m => m.id === memberId);
-            if (!member) return;
-            const waNum = formatWaNumber(member.noHp);
-            if (!waNum) {
-                showToast('Nomor WhatsApp anggota belum tersedia.', 'error');
-                return;
-            }
-
-            const normRek = typeof normalizeInfoRekening === 'function'
-                ? normalizeInfoRekening(infoRekening)
-                : (infoRekening || {});
-            const targetPeriod = periodKey || getAdminTargetPeriodKey() || '';
-            const shortPeriod = typeof formatPeriodKeyToShort === 'function'
-                ? formatPeriodKeyToShort(targetPeriod)
-                : targetPeriod;
-
-            const rekLines = [];
-            if (normRek.noRek1) {
-                rekLines.push(`- Rekening 1 (${normRek.bank1 || 'Bank 1'}): ${normRek.noRek1} (a.n. ${normRek.atasNama1 || '-'})`);
-            }
-            if (normRek.noRek2) {
-                rekLines.push(`- Rekening 2 (${normRek.bank2 || 'Bank 2'}): ${normRek.noRek2} (a.n. ${normRek.atasNama2 || '-'})`);
-            }
-
-            const msg = [
-                `Halo *${member.nama}*,`,
-                '',
-                `Mengingatkan untuk pembayaran iuran kas periode *${shortPeriod}* sebesar *${formatRupiah(member.iuran)}* belum tercatat lunas.`,
-                ...(rekLines.length ? ['', 'Pembayaran dapat ditransfer ke:', ...rekLines] : []),
-                '',
-                'Setelah transfer, mohon unggah bukti pembayaran melalui aplikasi *Buku Kas Modern*. Terima kasih!'
-            ].join('\n');
-
-            const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
-            const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
-            if (!win) {
-                window.location.href = waUrl; // Fallback jika pop-up diblokir browser/Android
-            }
-        }
-
-        function renderAdminAnggota() {
-            const container = document.getElementById('anggotaAdminList');
-            const q = (document.getElementById('searchAdminAnggotaInput')?.value || '').toLowerCase().trim();
-            const periodKey = getAdminTargetPeriodKey();
-            const shortPeriod = formatPeriodKeyToShort(periodKey);
-
-            let cSemua = 0, cBelum = 0, cPending = 0, cLunas = 0;
-            dataAnggota.forEach(m => {
-                const st = (m.periods && m.periods[periodKey] && (m.periods[periodKey].status || m.periods[periodKey].statusBayar)) || 'belum';
-                cSemua++;
-                if (st === 'lunas') cLunas++;
-                else if (st === 'pending') cPending++;
-                else cBelum++;
-            });
-
-            document.getElementById('adminCountStatusSemua').innerText = cSemua;
-            document.getElementById('adminCountStatusBelum').innerText = cBelum;
-            document.getElementById('adminCountStatusPending').innerText = cPending;
-            document.getElementById('adminCountStatusLunas').innerText = cLunas;
-
-            const list = dataAnggota.filter(m => {
-                const st = (m.periods && m.periods[periodKey] && (m.periods[periodKey].status || m.periods[periodKey].statusBayar)) || 'belum';
-                if (activeAdminMemberStatusFilter !== 'semua' && st !== activeAdminMemberStatusFilter) return false;
-                if (q && !m.nama.toLowerCase().includes(q) && !String(m.noHp || '').includes(q)) return false;
-                return true;
-            });
-
-            if (list.length === 0) {
-                container.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">Tidak ada anggota sesuai filter.</div>`;
-                return;
-            }
-
-            container.innerHTML = list.map(m => {
-                const pData = (m.periods && m.periods[periodKey]) || {};
-                const st = pData.status || pData.statusBayar || 'belum';
-                const hasBukti = Boolean(resolveBuktiUrl(getBuktiSource(m.id, periodKey)));
-                const hasWa = Boolean(formatWaNumber(m.noHp));
-                const phoneDisplay = getDisplayPhoneNumber(m);
-
-                let statusBoxHtml = '';
-                if (st === 'lunas') {
-                    statusBoxHtml = `
-                        <div class="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-3 flex items-center justify-between gap-2 flex-wrap">
-                            <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-700 min-w-0">
-                                <i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
-                                <span class="leading-tight">Lunas (${escapeHtml(shortPeriod)}${pData.tanggalBayar ? ` · ${escapeHtml(pData.tanggalBayar)}` : ''})</span>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="openKuitansiModal('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="btn-kuitansi-cream py-1.5 px-2.5 rounded-xl font-bold text-[11px] transition flex items-center gap-1">
-                                    <i class="fa-solid fa-file-invoice text-[10px]"></i>
-                                    <span>Kuitansi</span>
-                                </button>
-                                <button type="button" onclick="batalkanLunas('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-white hover:bg-rose-50 active:scale-95 text-rose-600 border border-rose-200 py-1.5 px-2.5 rounded-xl font-bold text-[11px] transition">
-                                    Batalkan
-                                </button>
-                            </div>
-                        </div>`;
-                } else if (st === 'pending') {
-                    statusBoxHtml = `
-                        <div class="bg-amber-50/60 border border-amber-200/90 rounded-2xl p-3 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-1.5 text-xs font-bold text-amber-800">
-                                    <i class="fa-solid fa-clock text-amber-600"></i>
-                                    <span>Menunggu (${escapeHtml(shortPeriod)})</span>
-                                </div>
-                                ${hasBukti ? `<button type="button" onclick="openBuktiLightbox('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2 py-0.5 rounded-lg text-[10px] font-bold transition flex items-center gap-1"><i class="fa-solid fa-image"></i>Bukti</button>` : ''}
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <button type="button" onclick="verifikasiLunas('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-check text-[11px]"></i>
-                                    <span>Konfirmasi</span>
-                                </button>
-                                <button type="button" onclick="openTolakModal('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 border border-rose-200 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-xmark text-[11px]"></i>
-                                    <span>Tolak</span>
-                                </button>
-                            </div>
-                        </div>`;
-                } else {
-                    statusBoxHtml = `
-                        <div class="bg-rose-50/50 border border-rose-200/80 rounded-2xl p-3 space-y-2.5">
-                            <div class="flex items-center gap-1.5 text-xs font-bold text-rose-700">
-                                <i class="fa-solid fa-circle-xmark text-rose-600"></i>
-                                <span>Belum Bayar (${escapeHtml(shortPeriod)})</span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <button type="button" onclick="verifikasiLunas('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-2xs">
-                                    <i class="fa-solid fa-check-double text-[11px]"></i>
-                                    <span>Tandai Lunas</span>
-                                </button>
-                                ${hasWa
-                                    ? `<button type="button" onclick="kirimPengingatWa('${escapeHtml(m.id)}', '${escapeHtml(periodKey)}')" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-2xs">
-                                        <i class="fa-brands fa-whatsapp text-sm"></i>
-                                        <span>Ingatkan WA</span>
-                                       </button>`
-                                    : `<button type="button" disabled class="bg-slate-200 text-slate-400 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed">
-                                        <i class="fa-brands fa-whatsapp text-sm"></i>
-                                        <span>No. Kosong</span>
-                                       </button>`
-                                }
-                            </div>
-                        </div>`;
-                }
-
-                return `
-                    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <h4 class="font-extrabold text-slate-900 text-sm sm:text-base truncate leading-tight">${escapeHtml(m.nama)}</h4>
-                                <p class="text-xs font-semibold text-emerald-600 mt-1 flex items-center gap-1 truncate">
-                                    <i class="fa-brands fa-whatsapp text-emerald-500"></i>
-                                    <span class="tabular-nums">${escapeHtml(phoneDisplay)}</span>
-                                </p>
-                                <p class="text-xs font-bold text-brand-600 mt-1">Iuran: ${formatRupiah(m.iuran)}</p>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="openRiwayatAnggotaModal('${escapeHtml(m.id)}')" title="Riwayat Iuran" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 flex items-center justify-center transition">
-                                    <i class="fa-solid fa-clock-rotate-left text-xs"></i>
-                                </button>
-                                <button type="button" onclick="openModalEditAnggota('${escapeHtml(m.id)}')" title="Edit Anggota" class="w-8 h-8 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-600 flex items-center justify-center transition">
-                                    <i class="fa-solid fa-pen text-xs"></i>
-                                </button>
-                                <button type="button" onclick="hapusAnggota('${escapeHtml(m.id)}')" title="Hapus Anggota" class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center transition">
-                                    <i class="fa-solid fa-trash text-xs"></i>
-                                </button>
-                            </div>
-                        </div>
-                        ${statusBoxHtml}
-                    </div>`;
-            }).join('');
-        }
-        async function verifikasiLunas(memberId, periodKey) {
-            const m = dataAnggota.find(a => a.id === memberId);
-            if (!m) return;
-            await withActionLock(`verifikasi_${memberId}_${periodKey}`, null, async () => {
-                const todayIso = new Date().toISOString().split('T')[0];
-                if (!m.periods) m.periods = {};
-                const prevPeriod = m.periods[periodKey] ? { ...m.periods[periodKey] } : null;
-                m.periods[periodKey] = { ...m.periods[periodKey], status: 'lunas', tanggalBayar: todayIso, alasanTolak: '' };
-                saveLocalCacheAndRender({ force: true });
-                const res = await callAppsScriptPost(
-                    { action: 'verifikasiPembayaran', anggotaId: memberId, periodKey, tanggalBayar: todayIso },
-                    { rollbackFn: () => { if (prevPeriod) m.periods[periodKey] = prevPeriod; else delete m.periods[periodKey]; } }
-                );
-                if (res && (res.status === 'ok' || res.status === 'success')) {
-                    showToast(`${m.nama} ditandai Lunas!`, 'success');
-                }
-            });
-        }
-        async function batalkanLunas(memberId, periodKey) {
-            if (!confirm('Batalkan status lunas anggota ini?')) return;
-            const m = dataAnggota.find(a => a.id === memberId);
-            if (!m) return;
-            await withActionLock(`batal_${memberId}_${periodKey}`, null, async () => {
-                const prevPeriod = (m.periods && m.periods[periodKey]) ? { ...m.periods[periodKey] } : null;
-                if (m.periods && m.periods[periodKey]) {
-                    m.periods[periodKey].status = 'belum';
-                    m.periods[periodKey].tanggalBayar = '';
-                }
-                saveLocalCacheAndRender({ force: true });
-                const res = await callAppsScriptPost(
-                    { action: 'batalLunas', anggotaId: memberId, periodKey },
-                    { rollbackFn: () => { if (prevPeriod) m.periods[periodKey] = prevPeriod; } }
-                );
-                if (res && (res.status === 'ok' || res.status === 'success')) {
-                    showToast(`Status lunas ${m.nama} dibatalkan.`, 'info');
-                }
-            });
-        }
-        function openTolakModal(memberId, periodKey) {
-            const m = dataAnggota.find(a => a.id === memberId); if (!m) return;
-            document.getElementById('tolakAnggotaId').value = memberId; document.getElementById('tolakPeriodKey').value = periodKey;
-            document.getElementById('tolakNamaAnggota').innerText = m.nama; document.getElementById('tolakPeriodeBadge').innerText = formatPeriodKeyToShort(periodKey);
-            document.getElementById('inputAlasanTolak').value = ''; document.getElementById('tolakModal').classList.remove('hidden');
-        }
-        function closeTolakModal() { document.getElementById('tolakModal').classList.add('hidden'); }
-        function setQuickAlasanTolak(text) { document.getElementById('inputAlasanTolak').value = text; }
-        async function submitTolakKonfirmasi(e) {
-            e.preventDefault();
-            const anggotaId = document.getElementById('tolakAnggotaId').value;
-            const periodKey = document.getElementById('tolakPeriodKey').value;
-            const alasan = document.getElementById('inputAlasanTolak').value.trim();
-            const m = dataAnggota.find(a => a.id === anggotaId);
-            if (!m) return;
-
-            await withActionLock('tolak_konf', 'btnSubmitTolak', async () => {
-                if (!m.periods) m.periods = {};
-                const memKey = `${anggotaId}_${periodKey}`;
-                const prevPeriodData = m.periods[periodKey] ? { ...m.periods[periodKey] } : null;
-                const prevMemBukti = buktiFotoMemory[memKey];
-
-                delete buktiFotoMemory[memKey];
-                m.periods[periodKey] = {
-                    ...m.periods[periodKey],
-                    status: 'belum',
-                    tanggalDiajukan: '',
-                    buktiFoto: '',
-                    alasanTolak: alasan
-                };
-
-                closeTolakModal();
-                saveLocalCacheAndRender({ force: true });
-
-                const res = await callAppsScriptPost({
-                    action: 'tolakKonfirmasi',
-                    anggotaId,
-                    periodKey,
-                    alasan
-                }, {
-                    rollbackFn: () => {
-                        if (prevPeriodData) m.periods[periodKey] = prevPeriodData;
-                        else delete m.periods[periodKey];
-                        if (prevMemBukti !== undefined) buktiFotoMemory[memKey] = prevMemBukti;
-                    }
-                });
-                if (res && (res.status === 'ok' || res.status === 'success')) {
-                    showToast('Pengajuan ditolak & bukti transfer dikosongkan.', 'info');
-                }
-            });
-        }
-        function openModalTambahAnggota() { document.getElementById('modalAnggotaTitle').innerText = 'Tambah Anggota Baru'; document.getElementById('anggotaEditId').value = ''; document.getElementById('anggotaNama').value = ''; document.getElementById('anggotaHp').value = ''; document.getElementById('anggotaIuran').value = '25000'; document.getElementById('anggotaTanggal').value = new Date().toISOString().split('T')[0]; document.getElementById('anggotaPin').value = '123456'; document.getElementById('anggotaStatusAktif').value = 'aktif'; document.getElementById('anggotaModal').classList.remove('hidden'); }
-        function openModalEditAnggota(id) { const m = dataAnggota.find(a => a.id === id); if (!m) return; document.getElementById('modalAnggotaTitle').innerText = 'Edit Data Anggota'; document.getElementById('anggotaEditId').value = m.id; document.getElementById('anggotaNama').value = m.nama; document.getElementById('anggotaHp').value = m.noHp || ''; document.getElementById('anggotaIuran').value = m.iuran; document.getElementById('anggotaTanggal').value = m.tanggalDaftar || ''; document.getElementById('anggotaPin').value = ''; document.getElementById('anggotaStatusAktif').value = m.statusAktif || 'aktif'; document.getElementById('anggotaModal').classList.remove('hidden'); }
+        function openModalTambahAnggota() { document.getElementById('modalAnggotaTitle').innerText = 'Tambah Anggota Baru'; document.getElementById('anggotaEditId').value = ''; document.getElementById('anggotaNama').value = ''; document.getElementById('anggotaHp').value = ''; document.getElementById('anggotaIuran').value = '25000'; document.getElementById('anggotaTanggal').value = new Date().toISOString().split('T')[0]; document.getElementById('anggotaPin').value = ''; document.getElementById('anggotaStatusAktif').value = 'aktif'; document.getElementById('anggotaModal').classList.remove('hidden'); }
+        function openModalEditAnggota(id) { const m = dataAnggota.find(a => a.id === id); if (!m) return; document.getElementById('modalAnggotaTitle').innerText = 'Edit Data Anggota'; document.getElementById('anggotaEditId').value = m.id; document.getElementById('anggotaNama').value = m.nama; document.getElementById('anggotaHp').value = m.noHp || ''; document.getElementById('anggotaIuran').value = m.iuran; document.getElementById('anggotaTanggal').value = m.tanggalDaftar || new Date().toISOString().split('T')[0]; document.getElementById('anggotaPin').value = ''; document.getElementById('anggotaStatusAktif').value = m.statusAktif || 'aktif'; document.getElementById('anggotaModal').classList.remove('hidden'); }
         function closeModalAnggota() { document.getElementById('anggotaModal').classList.add('hidden'); }
         async function handleSaveAnggota(e) {
             e.preventDefault();
-            const id = document.getElementById('anggotaEditId').value;
+            const editId = document.getElementById('anggotaEditId').value;
+            const ex = editId ? dataAnggota.find(a => a.id === editId) : null;
             const pin = document.getElementById('anggotaPin').value.trim();
-            const anggotaObj = { id: id || `ANG_${Date.now()}`, nama: document.getElementById('anggotaNama').value.trim(), noHp: document.getElementById('anggotaHp').value.trim(), iuran: parseFloat(document.getElementById('anggotaIuran').value) || 0, tanggalDaftar: document.getElementById('anggotaTanggal').value, statusAktif: document.getElementById('anggotaStatusAktif').value, ...(pin ? { pin } : {}) };
-            await withActionLock('save_anggota', 'btnSaveAnggota', async () => {
-                closeModalAnggota();
-                const res = await callAppsScriptPost({ action: 'saveAnggota', anggota: anggotaObj });
-                if (res && (res.status === 'ok' || res.status === 'success')) { showToast('Data anggota disimpan!', 'success'); await fetchAllFromSheet(true, true); }
+            if (pin && !/^\d{6}$/.test(pin)) { showToast('PIN anggota harus tepat 6 digit angka!', 'error'); return; }
+            const obj = { id: editId || `ANG-${Date.now()}`, nama: document.getElementById('anggotaNama').value.trim(), noHp: document.getElementById('anggotaHp').value.trim(), iuran: parseFloat(document.getElementById('anggotaIuran').value) || 0, tanggalDaftar: document.getElementById('anggotaTanggal').value, statusAktif: document.getElementById('anggotaStatusAktif').value || 'aktif', periods: ex && ex.periods ? ex.periods : {} };
+            await withActionLock('save_ang', 'btnSaveAnggota', async () => {
+                const prev = JSON.stringify(dataAnggota);
+                if (editId) { const i = dataAnggota.findIndex(a => a.id === editId); if (i !== -1) dataAnggota[i] = obj; } else dataAnggota.push(obj);
+                closeModalAnggota(); saveLocalCacheAndRender();
+                await callAppsScriptPost({ action: 'saveAnggota', anggota: obj, ...(pin ? { pin } : {}) }, { rollbackFn: () => { dataAnggota = JSON.parse(prev); } });
+                showToast('Data anggota disimpan!', 'success');
             });
         }
-        async function hapusAnggota(id) {
-            if (!confirm('Hapus anggota ini dari DataBase?')) return;
-            const res = await callAppsScriptPost({ action: 'deleteAnggota', id });
-            if (res && (res.status === 'ok' || res.status === 'success')) { dataAnggota = dataAnggota.filter(a => a.id !== id); saveLocalCacheAndRender(); showToast('Anggota dihapus.', 'success'); }
+        async function deleteAnggota(id) {
+            if (!confirm('Hapus anggota ini beserta riwayatnya?')) return;
+            const prev = JSON.stringify(dataAnggota); dataAnggota = dataAnggota.filter(a => a.id !== id); saveLocalCacheAndRender();
+            await callAppsScriptPost({ action: 'deleteAnggota', id }, { rollbackFn: () => { dataAnggota = JSON.parse(prev); } });
+            showToast('Anggota dihapus.', 'info');
         }
         async function handleSaveKasAwal(e) {
             e.preventDefault();
             const val = parseFloat(document.getElementById('inputKasAwal').value) || 0;
             await withActionLock('save_kas_awal', 'btnSimpanKasAwal', async () => {
-                kasAwal = val; syncAdminKasAwalDisplay();
-                const res = await callAppsScriptPost({ action: 'saveSaldoKas', kasAwal: val });
-                if (res && (res.status === 'ok' || res.status === 'success')) showToast('Saldo awal disimpan!', 'success');
+                const prev = kasAwal; kasAwal = val; syncAdminKasAwalDisplay(); saveLocalCacheAndRender();
+                await callAppsScriptPost({ action: 'saveSaldoKas', saldoKas: val, kasAwal: val }, { rollbackFn: () => { kasAwal = prev; syncAdminKasAwalDisplay(); } });
+                showToast('Saldo kas awal disimpan!', 'success');
             });
         }
         function syncAdminRekPreview() {
-            const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v || '-'; };
             const norm = normalizeInfoRekening(infoRekening);
-            set('adminPreviewBank1', document.getElementById('inputNamaBank1')?.value || norm.bank1);
-            set('adminPreviewNoRek1', document.getElementById('inputNoRek1')?.value || norm.noRek1);
-            set('adminPreviewAtasNama1', 'a.n. ' + (document.getElementById('inputAtasNama1')?.value || norm.atasNama1 || '-'));
-            set('adminPreviewBank2', document.getElementById('inputNamaBank2')?.value || norm.bank2);
-            set('adminPreviewNoRek2', document.getElementById('inputNoRek2')?.value || norm.noRek2);
-            set('adminPreviewAtasNama2', 'a.n. ' + (document.getElementById('inputAtasNama2')?.value || norm.atasNama2 || '-'));
+            const gv = id => (document.getElementById(id)?.value || '').trim();
+            document.getElementById('adminPreviewBank1').innerText = gv('inputNamaBank1') || norm.bank1 || '-';
+            document.getElementById('adminPreviewNoRek1').innerText = gv('inputNoRek1') || norm.noRek1 || '-';
+            document.getElementById('adminPreviewAtasNama1').innerText = `a.n. ${gv('inputAtasNama1') || norm.atasNama1 || '-'}`;
+            document.getElementById('adminPreviewBank2').innerText = gv('inputNamaBank2') || norm.bank2 || '-';
+            document.getElementById('adminPreviewNoRek2').innerText = gv('inputNoRek2') || norm.noRek2 || '-';
+            document.getElementById('adminPreviewAtasNama2').innerText = `a.n. ${gv('inputAtasNama2') || norm.atasNama2 || '-'}`;
         }
-        function editInfoRekening(idx) { document.getElementById(idx === 2 ? 'inputNamaBank2' : 'inputNamaBank1')?.focus(); }
-        function hapusInfoRekening(idx) { if (idx === 2) { document.getElementById('inputNamaBank2').value = ''; document.getElementById('inputNoRek2').value = ''; document.getElementById('inputAtasNama2').value = ''; } else { document.getElementById('inputNamaBank1').value = ''; document.getElementById('inputNoRek1').value = ''; document.getElementById('inputAtasNama1').value = ''; } syncAdminRekPreview(); }
+        function editInfoRekening(idx) {
+            document.getElementById('formRekeningCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById(idx === 2 ? 'inputNamaBank2' : 'inputNamaBank1')?.focus();
+        }
+        async function hapusInfoRekening(idx) {
+            if (!confirm(`Hapus data Rekening ${idx}?`)) return;
+            const prev = { ...infoRekening };
+            const n = normalizeInfoRekening(infoRekening);
+            if (idx === 1) { n.bank = n.bank1 = ''; n.noRek = n.noRek1 = ''; n.atasNama = n.atasNama1 = ''; }
+            else { n.bank2 = ''; n.noRek2 = ''; n.atasNama2 = ''; }
+            infoRekening = n; populateAdminRekeningForm(); syncAdminRekPreview(); saveLocalCacheAndRender();
+            await callAppsScriptPost({ action: 'deleteMetodePembayaran', index: idx, rekening: infoRekening }, { rollbackFn: () => { infoRekening = prev; populateAdminRekeningForm(); syncAdminRekPreview(); } });
+            showToast(`Rekening ${idx} dihapus.`, 'info');
+        }
         async function handleSaveInfoRekening(e) {
             e.preventDefault();
-            const bank1 = document.getElementById('inputNamaBank1').value.trim();
-            const noRek1 = document.getElementById('inputNoRek1').value.trim();
-            const atasNama1 = document.getElementById('inputAtasNama1').value.trim();
-            const bank2 = document.getElementById('inputNamaBank2').value.trim();
-            const noRek2 = document.getElementById('inputNoRek2').value.trim();
-            const atasNama2 = document.getElementById('inputAtasNama2').value.trim();
-            const waBendahara = document.getElementById('inputWaBendahara').value.trim();
-
-            if (!bank1 || !noRek1 || !atasNama1) {
-                showToast('Bank, Nomor Rekening, dan Atas Nama Rekening 1 wajib diisi!', 'error');
-                return;
-            }
-            const rek = { bank1, noRek1, atasNama1, bank2, noRek2, atasNama2, waBendahara };
-            const prevRek = { ...infoRekening };
+            const g = id => (document.getElementById(id)?.value || '').trim();
+            const updated = normalizeInfoRekening({ bank1: g('inputNamaBank1'), noRek1: g('inputNoRek1'), atasNama1: g('inputAtasNama1'), bank2: g('inputNamaBank2'), noRek2: g('inputNoRek2'), atasNama2: g('inputAtasNama2'), waBendahara: g('inputWaBendahara') });
             await withActionLock('save_rek', 'btnSimpanRekening', async () => {
-                infoRekening = normalizeInfoRekening(rek);
-                saveLocalCacheAndRender({ force: true });
-                const res = await callAppsScriptPost(
-                    { action: 'saveMetodePembayaran', rekening: rek },
-                    { rollbackFn: () => { infoRekening = prevRek; } }
-                );
-                if (res && (res.status === 'ok' || res.status === 'success')) {
-                    showToast('Info rekening disimpan!', 'success');
-                }
+                const prev = { ...infoRekening }; infoRekening = updated; syncAdminRekPreview(); saveLocalCacheAndRender();
+                await callAppsScriptPost({ action: 'saveMetodePembayaran', rekening: updated }, { rollbackFn: () => { infoRekening = prev; syncAdminRekPreview(); } });
+                showToast('Info rekening disimpan!', 'success');
             });
         }
-        function handleUnduhExcelRekap(btnEl) { unduhExcelAdmin('rekap', String(selectedYear || getCurrentRealYear()), '', btnEl); }
-        function unduhExcelAdmin(type, tahun, _bulan, btnEl) {
-            if (typeof XLSX === 'undefined') { showToast('Library Excel belum termuat.', 'error'); return; }
+
+        // ================= UNDUH EXCEL (SHEETJS) =================
+        function buildExcelFromClientData(mode = 'semua', targetYear = '', targetPeriodKey = '') {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel masih dimuat, silakan coba sebentar lagi.', 'error');
+                return;
+            }
             const wb = XLSX.utils.book_new();
-            const txRows = sortTransaksiTerbaru(dataTransaksi).map(t => ({ Tanggal: t.tanggal, Tipe: t.tipe, Kategori: t.kategori, Keterangan: t.keterangan, Nominal: t.nominal }));
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txRows), 'Transaksi');
-            if (type === 'rekap') {
-                const keys = getNext12PeriodKeys(parseInt(tahun, 10) || getCurrentRealYear(), 0);
-                const rekRows = dataAnggota.map(m => {
-                    const row = { Nama: m.nama, Iuran: m.iuran };
-                    keys.forEach(pk => { row[formatPeriodKeyToShort(pk)] = (m.periods && m.periods[pk] && (m.periods[pk].status || m.periods[pk].statusBayar)) || 'belum'; });
+            const yearStr = targetYear || String(selectedYear || new Date().getFullYear());
+            const pk = targetPeriodKey || getAdminTargetPeriodKey();
+
+            if (mode === 'transaksi' || mode === 'semua') {
+                const txList = sortTransaksiTerbaru(dataTransaksi).filter(t => !targetYear || (t.tanggal || '').startsWith(yearStr));
+                const txRows = txList.map((t, i) => ({
+                    'No': i + 1,
+                    'Tanggal': t.tanggal || '-',
+                    'Tipe': t.tipe === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran',
+                    'Kategori': t.kategori || '-',
+                    'Keterangan': t.keterangan || '-',
+                    'Nominal (Rp)': Number(t.nominal) || 0
+                }));
+                const wsTx = XLSX.utils.json_to_sheet(txRows.length ? txRows : [{ 'Info': 'Belum ada transaksi' }]);
+                XLSX.utils.book_append_sheet(wb, wsTx, 'Transaksi');
+            }
+
+            if (mode === 'rekap' || mode === 'semua') {
+                const startY = Number(pk.split('-')[0]) || selectedYear;
+                const startM = (Number(pk.split('-')[1]) - 1) || selectedMonth;
+                const next12Keys = getNext12PeriodKeys(startY, startM);
+
+                const rekapRows = dataAnggota.map((m, i) => {
+                    const row = {
+                        'No': i + 1,
+                        'Nama Anggota': m.nama,
+                        'No. WA / HP': getDisplayPhoneNumber(m),
+                        'Iuran (Rp)': Number(m.iuran) || 0,
+                        'Status Akun': String(m.statusAktif || 'aktif').toUpperCase()
+                    };
+                    next12Keys.forEach(k => {
+                        const pd = (m.periods && m.periods[k]) ? m.periods[k] : {};
+                        const st = pd.status || pd.statusBayar || 'belum';
+                        row[formatPeriodKeyToShort(k)] = st === 'lunas' ? `LUNAS (${pd.tanggalBayar || '-'})` : (st === 'pending' ? 'MENUNGGU' : 'BELUM');
+                    });
                     return row;
                 });
-                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rekRows), 'Rekap Iuran');
+                const wsRekap = XLSX.utils.json_to_sheet(rekapRows.length ? rekapRows : [{ 'Info': 'Belum ada data anggota' }]);
+                XLSX.utils.book_append_sheet(wb, wsRekap, 'Rekap Iuran');
             }
-            XLSX.writeFile(wb, `Buku_Kas_Modern_${type}_${tahun}.xlsx`);
-            showToast('File Excel berhasil diunduh!', 'success');
+
+            const fileName = mode === 'transaksi'
+                ? `Buku_Kas_Transaksi_${yearStr}.xlsx`
+                : `Buku_Kas_Rekap_Iuran_${pk}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast(`File ${fileName} berhasil diunduh!`, 'success');
         }
 
-        // ================= UTILITIES =================
+        function unduhExcelAdmin(mode, targetYear, targetPeriodKey, btnEl) {
+            withActionLock(`excel_${mode}`, btnEl, async () => {
+                buildExcelFromClientData(mode, targetYear, targetPeriodKey);
+            });
+        }
+
+        function handleUnduhExcelRekap(btnEl) {
+            const pk = getAdminTargetPeriodKey();
+            unduhExcelAdmin('semua', pk.slice(0, 4), pk, btnEl);
+        }
+
+        // ================= UTILITAS =================
         function formatRupiah(num) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(num) || 0); }
-        function escapeHtml(str) {
-                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-            }
-            function escapeJs(str) {
-                return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\n/g, ' ').replace(/\r/g, '');
-            }
-        function showToast(message, type = 'info') {
+        function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+        function escapeJs(str) { return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+        function showToast(msg, type = 'info') {
             const container = document.getElementById('toastContainer'); if (!container) return;
             const toast = document.createElement('div');
-            const bg = type === 'success' ? 'bg-emerald-600 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white');
-            toast.className = `${bg} px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
-            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : (type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info')}"></i><span>${escapeHtml(message)}</span>`;
+            const bg = type === 'success' ? 'bg-emerald-600' : (type === 'error' ? 'bg-rose-600' : 'bg-slate-900');
+            toast.className = `${bg} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-[-8px]`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : (type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info')}"></i><span>${escapeHtml(msg)}</span>`;
             container.appendChild(toast);
-            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2800);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-[-8px]'));
+            setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 300); }, 2800);
         }
     </script>
 </body>
