@@ -572,7 +572,7 @@
             <div id="berandaTagihanSection" class="hidden bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-100">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
                     <div class="flex items-start justify-between gap-2">
-                        <div>
+                        <div class="min-w-0">
                             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
                                 <i class="fa-solid fa-users text-brand-600"></i> Status Tagihan Anggota
                             </h3>
@@ -580,10 +580,21 @@
                                 Periode <span class="font-semibold text-brand-700" id="memberListMonthTag">Des 2026</span> · <span class="text-brand-600 font-semibold">Klik nama anggota untuk login PIN 6 digit</span>
                             </p>
                         </div>
-                        <button type="button" onclick="navigateBerandaSection('ringkasan')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-                            <i class="fa-solid fa-arrow-left text-[11px]"></i>
-                            <span>Beranda</span>
-                        </button>
+
+                        <!-- Grup Tombol Kanan: Beranda (Biru) + Tambah Anggota (Oranye) -->
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="navigateBerandaSection('ringkasan')"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#00529C] hover:bg-[#003D7A] active:scale-95 text-white shadow-sm transition whitespace-nowrap">
+                                <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                                <span>Beranda</span>
+                            </button>
+
+                            <button type="button" onclick="openTambahAnggotaFromBeranda()"
+                                title="Tambah Anggota Baru" aria-label="Tambah Anggota"
+                                class="w-8 h-8 rounded-xl bg-[#F37021] hover:bg-[#D95D12] active:scale-95 text-white shadow-sm transition inline-flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-user-plus text-xs"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -3800,6 +3811,15 @@
             await callAppsScriptPost({ action: 'deleteTransaksi', id }, { rollbackFn: () => { dataTransaksi = JSON.parse(prev); } });
             showToast('Transaksi dihapus.', 'info');
         }
+        function openTambahAnggotaFromBeranda() {
+            if (!isAdminSessionValid()) {
+                showToast('Silakan login PIN Admin terlebih dahulu untuk menambah anggota.', 'info');
+                openPinModal();
+                return;
+            }
+            openModalTambahAnggota();
+        }
+
         function openModalTambahAnggota() {
             document.getElementById('modalAnggotaTitle').innerText = 'Tambah Anggota Baru';
             document.getElementById('anggotaEditId').value = '';
