@@ -3412,21 +3412,37 @@
         function closeRiwayatAnggotaModal() {
             document.getElementById('riwayatAnggotaModal').classList.add('hidden');
             activeRiwayatAnggotaId = null;
-        }
-        
-        function renderRiwayatAnggotaList() {
+                }
+                
+                function renderRiwayatAnggotaList() {
             if (!activeRiwayatAnggotaId) return;
             const member = dataAnggota.find(m => m.id === activeRiwayatAnggotaId);
             if (!member) return;
         
-            const yearFilter = document.getElementById('riwayatTahunFilter').value;
-            let keys = generateMemberPeriodKeys(member);
-            if (yearFilter !== 'all') {
-                keys = keys.filter(k => k.startsWith(yearFilter));
-            }
+            const listEl = document.getElementById('riwayatAnggotaBody');
+            if (!listEl) return;
+        
+            const yearFilter = document.getElementById('riwayatTahunFilter')?.value || 'all';
+        
+            // 1. Ambil semua periode & urutkan kronologis NAIK (Des 2026 -> Jan 2027 -> Feb 2027 -> ...)
+            const sortedKeys = generateMemberPeriodKeys(member)
+                .filter(pk => yearFilter === 'all' || String(pk).startsWith(`${yearFilter}-`))
+                .sort((a, b) => String(a).localeCompare(String(b)));
         
             let cL = 0, cP = 0, cB = 0;
-            const rows = keys.map(pk => {
+        
+            if (!sortedKeys.length) {
+                listEl.innerHTML = `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
+                        Tidak ada data iuran untuk filter tahun ini.
+                    </div>`;
+                document.getElementById('riwayatCountLunas').innerText = '0 bln';
+                document.getElementById('riwayatCountPending').innerText = '0 bln';
+                document.getElementById('riwayatCountBelum').innerText = '0 bln';
+                return;
+            }
+        
+            listEl.innerHTML = sortedKeys.map(pk => {
                 const pd = (member.periods && member.periods[pk]) ? member.periods[pk] : {};
                 const st = pd.status || pd.statusBayar || 'belum';
                 if (st === 'lunas') cL++;
@@ -3437,37 +3453,47 @@
                 const hasBukti = Boolean(buktiUrl && isSafeImageUrl(buktiUrl));
         
                 const badge = st === 'lunas'
-                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Lunas</span>'
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Lunas</span>`
                     : (st === 'pending'
-                        ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Menunggu</span>'
-                        : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Belum</span>');
+                        ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Menunggu</span>`
+                        : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">Belum Bayar</span>`);
+        
+                const subInfo = st === 'lunas'
+                    ? `Dibayar: ${escapeHtml(pd.tanggalBayar || '-')}`
+                    : (st === 'pending'
+                        ? `Diajukan: ${escapeHtml(pd.tanggalDiajukan || '-')}`
+                        : `Nominal: ${escapeHtml(formatRupiah(member.iuran))}`);
         
                 const btnBukti = hasBukti
-                    ? `<button type="button" onclick="openBuktiLightbox('${escapeJs(member.id)}', '${pk}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition"><i class="fa-regular fa-image"></i> Lihat Bukti</button>`
+                    ? `<button type="button" onclick="openBuktiLightbox('${escapeJs(member.id)}', '${pk}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">Bukti</button>`
                     : '';
         
                 let actionGroup = '';
                 if (st === 'lunas') {
                     actionGroup = `
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-2 shrink-0">
                             ${btnBukti}
-                            <button type="button" onclick="openKuitansiModal('${escapeJs(member.id)}', '${pk}')" class="btn-kuitansi-cream px-2.5 py-1 rounded-lg text-[10px] font-bold">Kuitansi</button>
+                            <button type="button" onclick="openKuitansiModal('${escapeJs(member.id)}', '${pk}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">Kuitansi</button>
                         </div>`;
                 } else if (st === 'pending') {
                     actionGroup = `
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-2 shrink-0">
                             ${btnBukti}
-                            <button type="button" onclick="openTagihanModal('${escapeJs(member.id)}', '${pk}')" class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] font-bold">Detail</button>
+                            <button type="button" onclick="openTagihanModal('${escapeJs(member.id)}', '${pk}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 transition">Detail</button>
                         </div>`;
                 } else {
-                    actionGroup = `<button type="button" onclick="closeRiwayatAnggotaModal(); openBayarModal('${escapeJs(member.id)}', '${pk}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0">Bayar</button>`;
+                    actionGroup = `
+                        <button type="button" onclick="closeRiwayatAnggotaModal(); openBayarModal('${escapeJs(member.id)}', '${pk}')" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 transition">Bayar</button>`;
                 }
         
                 return `
-                    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <span class="font-bold text-slate-900 text-xs">${formatPeriodKeyToShort(pk)}</span>
-                            <div class="mt-0.5">${badge}</div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-extrabold text-slate-900 text-sm">${formatPeriodKeyToShort(pk)}</span>
+                                ${badge}
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1 truncate">${subInfo}</p>
                         </div>
                         ${actionGroup}
                     </div>`;
@@ -3476,7 +3502,6 @@
             document.getElementById('riwayatCountLunas').innerText = `${cL} bln`;
             document.getElementById('riwayatCountPending').innerText = `${cP} bln`;
             document.getElementById('riwayatCountBelum').innerText = `${cB} bln`;
-            document.getElementById('riwayatAnggotaBody').innerHTML = rows;
         }
         // ================= RENDER ADMIN & ACTIONS =================
         function switchAdminSubTab(tab) {
