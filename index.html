@@ -3977,7 +3977,77 @@
             const pk = getAdminTargetPeriodKey();
             unduhExcelAdmin('semua', pk.slice(0, 4), pk, btnEl);
         }
+        // ================= KUITANSI DIGITAL LUNAS =================
+        function openKuitansiModal(memberId, customPeriodKey = null) {
+            const member = dataAnggota.find(m => m.id === memberId);
+            if (!member) {
+                showToast('Data anggota tidak ditemukan.', 'error');
+                return;
+            }
+            const periodKey = customPeriodKey || getCurrentPeriodKey();
+            const shortPeriod = formatPeriodKeyToShort(periodKey);
+            const pData = (member.periods && member.periods[periodKey]) ? member.periods[periodKey] : {};
+            const normRek = normalizeInfoRekening(infoRekening);
 
+            const noKuitansi = `KW-${String(periodKey).replace('-', '')}-${String(member.id).slice(-4).toUpperCase()}`;
+            const tanggalLunas = pData.tanggalBayar || '-';
+            const bendahara = normRek.atasNama1 || 'Bendahara Buku Kas Modern';
+            const nominalStr = formatRupiah(member.iuran);
+
+            document.getElementById('kuitansiNo').innerText = noKuitansi;
+            document.getElementById('kuitansiNama').innerText = member.nama;
+            document.getElementById('kuitansiKeperluan').innerText = `Iuran Kas Periode ${shortPeriod}`;
+            document.getElementById('kuitansiTanggal').innerText = tanggalLunas;
+            document.getElementById('kuitansiBendahara').innerText = bendahara;
+            document.getElementById('kuitansiNominal').innerText = nominalStr;
+
+            // Tombol Lihat Bukti Transfer di dalam Kuitansi
+            const buktiRow = document.getElementById('kuitansiBuktiRow');
+            const btnBukti = document.getElementById('btnKuitansiLihatBukti');
+            const buktiUrl = resolveBuktiUrl(getBuktiSource(member.id, periodKey));
+            const hasBukti = Boolean(buktiUrl && isSafeImageUrl(buktiUrl));
+
+            if (buktiRow && btnBukti) {
+                if (hasBukti) {
+                    buktiRow.classList.remove('hidden');
+                    btnBukti.onclick = () => openBuktiLightbox(member.id, periodKey);
+                } else {
+                    buktiRow.classList.add('hidden');
+                }
+            }
+
+            // Siapkan teks untuk tombol "Salin Teks"
+            activeKuitansiText = [
+                'KUITANSI DIGITAL LUNAS',
+                'BUKU KAS MODERN',
+                '--------------------------------',
+                `No. Kuitansi     : ${noKuitansi}`,
+                `Telah Terima Dari: ${member.nama}`,
+                `Untuk Pembayaran : Iuran Kas Periode ${shortPeriod}`,
+                `Tanggal Lunas    : ${tanggalLunas}`,
+                `Jumlah Dibayar   : ${nominalStr}`,
+                `Status           : LUNAS`,
+                `Penerima         : ${bendahara}`,
+                '--------------------------------',
+                'Bukti pembayaran sah diterbitkan oleh Buku Kas Modern.'
+            ].join('\n');
+
+            document.getElementById('kuitansiModal').classList.remove('hidden');
+        }
+
+        function closeKuitansiModal() {
+            document.getElementById('kuitansiModal')?.classList.add('hidden');
+        }
+
+        function copyKuitansiTeks() {
+            if (!activeKuitansiText) {
+                showToast('Teks kuitansi belum tersedia.', 'error');
+                return;
+            }
+            navigator.clipboard.writeText(activeKuitansiText)
+                .then(() => showToast('Teks kuitansi berhasil disalin!', 'success'))
+                .catch(() => showToast('Gagal menyalin teks kuitansi.', 'error'));
+        }
         // ================= UTILITAS =================
         function formatRupiah(num) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(num) || 0); }
         function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
