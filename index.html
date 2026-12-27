@@ -2497,6 +2497,33 @@
             finally { isSyncInFlight = false; }
         }
 
+        function bindFastKeypad(selector, onDigit, onClear, onBackspace) {
+            document.querySelectorAll(selector).forEach((btn) => {
+                if (btn.dataset.fastBound === '1') return;
+                btn.dataset.fastBound = '1';
+
+                const raw = (btn.textContent || '').trim();
+                const isClear = raw === 'C';
+                const isBack = Boolean(btn.querySelector('.fa-delete-left'));
+                const digit = /^\d$/.test(raw) ? raw : '';
+
+                btn.addEventListener('pointerdown', (e) => {
+                    if (btn.disabled) return;
+                    e.preventDefault();
+                    btn.classList.add('scale-95', 'bg-slate-200');
+                    if (isClear) onClear();
+                    else if (isBack) onBackspace();
+                    else if (digit) onDigit(digit);
+                }, { passive: false });
+
+                const release = () => btn.classList.remove('scale-95', 'bg-slate-200');
+                btn.addEventListener('pointerup', release);
+                btn.addEventListener('pointercancel', release);
+                btn.addEventListener('pointerleave', release);
+                btn.onclick = (e) => e.preventDefault();
+            });
+        }
+
         // ================= INITIALIZATION =================
         document.addEventListener('DOMContentLoaded', () => {
             restoreAdminSessionFromStorage();
@@ -2520,20 +2547,20 @@
             setInterval(() => {
               if (isAdminAuthenticated && Date.now() >= adminSessionExpiresAt) clearAdminSession('Sesi admin habis.');
               if (isAdminSessionValid() && (adminSessionExpiresAt - Date.now()) < (5 * 60 * 1000)) callAppsScriptPost({ action: 'extendSession' }, { maxRetries: 1 }).catch(() => {});
-          }, 30000);
+            }, 30000);
 
-          try {
-              const savedMemberId = sessionStorage.getItem('buku_kas_member_id');
-              if (savedMemberId) {
-                  loggedInMemberId = savedMemberId;
-                  setTimeout(() => {
-                      if (dataAnggota.some(m => m.id === savedMemberId)) {
-                          openMemberDashboardModal(savedMemberId);
-                      }
-                  }, 400);
-              }
-          } catch (e) {}
-      });
+            try {
+                const savedMemberId = sessionStorage.getItem('buku_kas_member_id');
+                if (savedMemberId) {
+                    loggedInMemberId = savedMemberId;
+                    setTimeout(() => {
+                        if (dataAnggota.some(m => m.id === savedMemberId)) {
+                            openMemberDashboardModal(savedMemberId);
+                        }
+                    }, 400);
+                }
+            } catch (e) {}
+        });
 
         function populateAdminRekeningForm() {
             const norm = normalizeInfoRekening(infoRekening);
