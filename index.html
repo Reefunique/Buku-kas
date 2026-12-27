@@ -3579,73 +3579,125 @@
                 return;
             }
 
-            container.innerHTML = filtered.map(m => {
-                const pd = (m.periods && m.periods[pk]) ? m.periods[pk] : {};
+            const shortPeriod = formatPeriodKeyToShort(pk);
+            const normRek = normalizeInfoRekening(infoRekening);
+
+            container.innerHTML = filtered.map(member => {
+                const pd = (member.periods && member.periods[pk]) ? member.periods[pk] : {};
                 const st = pd.status || pd.statusBayar || 'belum';
-                const buktiUrl = resolveBuktiUrl(getBuktiSource(m.id, pk));
-                const isNon = String(m.statusAktif || 'aktif').toLowerCase() === 'nonaktif';
+                const buktiUrl = resolveBuktiUrl(getBuktiSource(member.id, pk));
+                const isNon = String(member.statusAktif || 'aktif').toLowerCase() === 'nonaktif';
 
-                const sB = st === 'lunas'
-                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Lunas (${escapeHtml(pd.tanggalBayar || '-')})</span>`
-                    : (st === 'pending'
-                        ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Menunggu Konfirmasi</span>`
-                        : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Belum Bayar</span>`);
-
-                const waNum = formatWaNumber(m.noHp);
-                const periodeLabel = formatPeriodKeyToShort(pk);
-                const normRek = normalizeInfoRekening(infoRekening);
-
+                // Format Nomor & Template WA sesuai permintaan
+                const waNum = formatWaNumber(member.noHp);
                 const rekLines = [];
                 if (normRek.bank1 || normRek.noRek1) {
-                    rekLines.push(`• ${normRek.bank1 || 'Rekening 1'}: ${normRek.noRek1 || '-'}${normRek.atasNama1 ? ` a.n. ${normRek.atasNama1}` : ''}`);
+                    rekLines.push(`- Rekening 1 (${normRek.bank1 || 'Bank'}): ${normRek.noRek1 || '-'}${normRek.atasNama1 ? ` (a.n. ${normRek.atasNama1})` : ''}`);
                 }
                 if (normRek.bank2 || normRek.noRek2) {
-                    rekLines.push(`• ${normRek.bank2 || 'Rekening 2'}: ${normRek.noRek2 || '-'}${normRek.atasNama2 ? ` a.n. ${normRek.atasNama2}` : ''}`);
+                    rekLines.push(`- Rekening 2 (${normRek.bank2 || 'Bank'}): ${normRek.noRek2 || '-'}${normRek.atasNama2 ? ` (a.n. ${normRek.atasNama2})` : ''}`);
                 }
-                const rekText = rekLines.length > 0 ? `\n\nTransfer ke rekening bendahara:\n${rekLines.join('\n')}` : '';
 
-                const waMsg = `Halo Kak ${m.nama}, mengingatkan tagihan iuran kas bulan *${periodeLabel}* sebesar *${formatRupiah(m.iuran)}* belum lunas.${rekText}\n\nMohon konfirmasi melalui aplikasi Buku Kas Modern setelah melakukan pembayaran. Terima kasih!`;
-                const waBtn = waNum
-                    ? `<a href="https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-[11px] px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition"><i class="fa-brands fa-whatsapp"></i> Ingatkan</a>`
-                    : '';
+                const waMsg = [
+                    `Halo *${member.nama}*,`,
+                    '',
+                    `Mengingatkan untuk pembayaran iuran kas periode *${shortPeriod}* sebesar *${formatRupiah(member.iuran)}* belum tercatat lunas.`,
+                    ...(rekLines.length ? ['', 'Pembayaran dapat ditransfer ke:', ...rekLines] : []),
+                    '',
+                    'Setelah transfer, mohon unggah bukti pembayaran melalui aplikasi *Buku Kas Modern*. Terima kasih!'
+                ].join('\n');
+
+                const waHref = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}` : '#';
+                const waBtnAttr = waNum
+                    ? `href="${waHref}" target="_blank" rel="noopener noreferrer"`
+                    : `href="javascript:void(0)" onclick="showToast('Nomor WA anggota belum diisi.', 'error')"`;
 
                 const btnLihatBukti = (buktiUrl && isSafeImageUrl(buktiUrl))
-                    ? `<button type="button" onclick="openBuktiLightbox('${escapeHtml(m.id)}', '${pk}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-[11px] px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition"><i class="fa-regular fa-image"></i> Bukti</button>`
+                    ? `<button type="button" onclick="openBuktiLightbox('${escapeJs(member.id)}', '${pk}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-[11px] px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition"><i class="fa-regular fa-image"></i> Bukti</button>`
                     : '';
 
-                let actionBtns = '';
-                if (st === 'pending') {
-                    actionBtns = `
-                        ${btnLihatBukti}
-                        <button type="button" onclick="verifikasiPembayaran('${escapeHtml(m.id)}', '${pk}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-xl transition">Terima</button>
-                        <button type="button" onclick="openTolakModal('${escapeHtml(m.id)}', '${pk}')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-xl transition">Tolak</button>`;
-                } else if (st === 'lunas') {
-                    actionBtns = `
-                        ${btnLihatBukti}
-                        <button type="button" onclick="openKuitansiModal('${escapeHtml(m.id)}', '${pk}')" class="btn-kuitansi-cream font-bold text-[11px] px-2.5 py-1.5 rounded-xl transition">Kuitansi</button>
-                        <button type="button" onclick="batalLunas('${escapeHtml(m.id)}', '${pk}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-[11px] px-2.5 py-1.5 rounded-xl transition">Batal</button>`;
+                // Kotak Status Bawah sesuai gambar
+                let statusBoxHtml = '';
+                if (st === 'lunas') {
+                    statusBoxHtml = `
+                        <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <i class="fa-solid fa-circle-check text-emerald-600 text-sm shrink-0"></i>
+                                <span class="text-xs font-bold text-emerald-800 leading-snug">Lunas (${escapeHtml(shortPeriod)} · ${escapeHtml(pd.tanggalBayar || '-')})</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="openKuitansiModal('${escapeJs(member.id)}', '${pk}')" class="btn-kuitansi-cream px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 transition">
+                                    <i class="fa-solid fa-file-invoice text-[10px]"></i> Kuitansi
+                                </button>
+                                <button type="button" onclick="batalLunas('${escapeJs(member.id)}', '${pk}')" class="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition">
+                                    Batalkan
+                                </button>
+                            </div>
+                        </div>`;
+                } else if (st === 'pending') {
+                    statusBoxHtml = `
+                        <div class="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-3 space-y-2.5">
+                            <div class="flex items-center gap-1.5 text-amber-800 text-xs font-bold">
+                                <i class="fa-solid fa-clock text-amber-600"></i>
+                                <span>Menunggu Konfirmasi (${escapeHtml(shortPeriod)})</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${btnLihatBukti}
+                                <button type="button" onclick="verifikasiPembayaran('${escapeJs(member.id)}', '${pk}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-check"></i> Terima
+                                </button>
+                                <button type="button" onclick="openTolakModal('${escapeJs(member.id)}', '${pk}')" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-xmark"></i> Tolak
+                                </button>
+                            </div>
+                        </div>`;
                 } else {
-                    actionBtns = `
-                        <button type="button" onclick="tandaiLunas('${escapeHtml(m.id)}', '${pk}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-xl transition">Lunas</button>
-                        ${waBtn}`;
+                    statusBoxHtml = `
+                        <div class="bg-rose-50/60 border border-rose-200/70 rounded-2xl p-3.5 space-y-3">
+                            <div class="flex items-center gap-1.5 text-rose-700 text-xs font-bold">
+                                <i class="fa-solid fa-circle-xmark text-rose-600 text-sm"></i>
+                                <span>Belum Bayar (${escapeHtml(shortPeriod)})</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="tandaiLunas('${escapeJs(member.id)}', '${pk}')" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                    <i class="fa-solid fa-check-double text-[11px]"></i> Tandai Lunas
+                                </button>
+                                <a ${waBtnAttr} class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                    <i class="fa-brands fa-whatsapp text-sm"></i> Ingatkan WA
+                                </a>
+                            </div>
+                        </div>`;
                 }
 
                 return `
-                    <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-2xs">
+                    <div class="bg-white border border-slate-200/90 rounded-3xl p-4 flex flex-col justify-between gap-4 shadow-xs hover:shadow-md transition">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <h4 class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(m.nama)} ${isNon ? '<span class="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-md ml-1">Nonaktif</span>' : ''}</h4>
-                               <p class="text-[11px] text-slate-500 mt-0.5">HP: <span class="font-mono">${escapeHtml(getDisplayPhoneNumber(m))}</span> · ${formatRupiah(m.iuran)}</p>
-${m.pin ? `<p class="text-[11px] text-slate-500 mt-0.5">PIN: <span class="font-mono font-bold text-brand-700">${escapeHtml(m.pin)}</span></p>` : ''}
+                                <h4 class="font-extrabold text-slate-900 text-base truncate flex items-center gap-1.5">
+                                    <span class="truncate">${escapeHtml(member.nama)}</span>
+                                    ${isNon ? '<span class="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-md shrink-0">Nonaktif</span>' : ''}
+                                </h4>
+                                <p class="text-xs text-slate-600 mt-1 flex items-center gap-1.5 font-medium">
+                                    <i class="fa-brands fa-whatsapp text-emerald-500 text-sm"></i>
+                                    <span class="tabular-nums">${escapeHtml(getDisplayPhoneNumber(member))}</span>
+                                </p>
+                                <p class="text-xs font-extrabold text-blue-600 mt-1.5">
+                                    Iuran: ${formatRupiah(member.iuran)}
+                                </p>
                             </div>
-                            <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="openModalEditAnggota('${escapeHtml(m.id)}')" class="w-7 h-7 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center text-xs transition"><i class="fa-solid fa-pen"></i></button>
-                                <button type="button" onclick="deleteAnggota('${escapeHtml(m.id)}')" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition"><i class="fa-solid fa-trash"></i></button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="openRiwayatAnggotaModal('${escapeJs(member.id)}')" title="Riwayat Iuran" class="w-8 h-8 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-600 flex items-center justify-center text-xs transition">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                </button>
+                                <button type="button" onclick="openModalEditAnggota('${escapeJs(member.id)}')" title="Edit Anggota" class="w-8 h-8 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-600 flex items-center justify-center text-xs transition">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" onclick="deleteAnggota('${escapeJs(member.id)}')" title="Hapus Anggota" class="w-8 h-8 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
                             </div>
                         </div>
-                        <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100">
-                            ${actionBtns}
-                        </div>
+                        ${statusBoxHtml}
                     </div>`;
             }).join('');
         }
