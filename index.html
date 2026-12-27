@@ -2508,6 +2508,7 @@
                 statusAktif: String(a.statusAktif || a.status || 'aktif').toLowerCase(),
                 periods: normalizedPeriods
             };
+        }
         function applyServerDataToState(data) {
             const payload = extractValidPayload(data);
             if (!payload) return;
