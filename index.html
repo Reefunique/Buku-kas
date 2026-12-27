@@ -1734,7 +1734,7 @@
         const PIN_FAIL_STORAGE_KEY = 'buku_kas_pin_fail_count';
         const MAX_PIN_ATTEMPTS_CLIENT = 3;
         const PIN_LOCKOUT_DURATION_MS = 5 * 60 * 1000;
-        const POLL_INTERVAL_MS = 30000;
+        const POLL_INTERVAL_MS = 7000;
 
         const MEMBER_PIN_FAIL_PREFIX = 'buku_kas_member_fail_';
         const MEMBER_PIN_LOCKOUT_PREFIX = 'buku_kas_member_lock_';
@@ -3320,7 +3320,10 @@
                 if (!member.periods) member.periods = {};
                 member.periods[periodKey] = { ...member.periods[periodKey], status: 'pending', tanggalDiajukan: todayIso, buktiFoto: buktiCopy.dataUrl };
                 buktiFotoMemory[`${memberId}_${periodKey}`] = buktiCopy.dataUrl;
-                closeBayarModal(); saveLocalCacheAndRender();
+                closeBayarModal();
+                saveLocalCacheAndRender();
+                showToast('Mengunggah bukti & mengirim konfirmasi...', 'info');
+        
                 const res = await callAppsScriptPost({
                     action: 'ajukanKonfirmasi',
                     anggotaId: memberId,
@@ -3330,12 +3333,14 @@
                     buktiFoto: {
                         name: buktiCopy.name,
                         mimeType: 'image/jpeg',
-                        dataUrl: buktiCopy.dataUrl,
-                        base64: buktiCopy.base64,
+                        base64: buktiCopy.base64, // dataUrl dihapus agar payload tidak 2x lipat
                         folderId: TARGET_DRIVE_FOLDER_ID
                     }
-                });
-                if (res && (res.status === 'ok' || res.status === 'success')) showToast('Konfirmasi terkirim ke Admin!', 'success');
+                }, { maxRetries: 1 }); // kurangi retry agar tidak terasa menunggu lama saat gagal
+        
+                if (res && (res.status === 'ok' || res.status === 'success')) {
+                    showToast('Konfirmasi terkirim ke Admin!', 'success');
+                }
             });
         }
         function copyNoRek(accountIndex = 1) {
