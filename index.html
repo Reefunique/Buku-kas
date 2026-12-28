@@ -2447,13 +2447,31 @@
             const candidate = (rawJson.data && typeof rawJson.data === 'object' && (Array.isArray(rawJson.data.transaksi) || Array.isArray(rawJson.data.anggota))) ? rawJson.data : rawJson;
             return (rawJson.status === 'ok' || rawJson.status === 'success' || Array.isArray(candidate.transaksi) || Array.isArray(candidate.anggota)) ? candidate : null;
         }
-        async function fetchJsonSafe(url, options = {}) {
-            const response = await fetch(url, { method: options.method || 'GET', mode: 'cors', redirect: 'follow', credentials: 'omit', ...(options.body ? { body: options.body } : {}), ...(options.headers ? { headers: options.headers } : {}) });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const text = await response.text();
-            try { return JSON.parse(text); } catch (e) {
-                if (text.includes('ServiceLogin') || text.includes('accounts.google.com')) throw new Error('APPS_SCRIPT_AUTH_REQUIRED');
-                throw new Error('INVALID_JSON_RESPONSE');
+        async function fetchJsonSafe(url, options = {}, timeoutMs = 12000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const response = await fetch(url, {
+                    method: options.method || 'GET',
+                    mode: 'cors',
+                    redirect: 'follow',
+                    credentials: 'omit',
+                    signal: controller.signal,
+                    ...(options.body ? { body: options.body } : {}),
+                    ...(options.headers ? { headers: options.headers } : {})
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const text = await response.text();
+                try {
+                    return JSON.parse(text);
+                } catch (e) {
+                    if (text.includes('ServiceLogin') || text.includes('accounts.google.com')) {
+                        throw new Error('APPS_SCRIPT_AUTH_REQUIRED');
+                    }
+                    throw new Error('INVALID_JSON_RESPONSE');
+                }
+            } finally {
+                clearTimeout(timer);
             }
         }
         async function callAppsScriptPost(payload, options = {}) {
@@ -2466,21 +2484,25 @@
                 return { status: 'error', code: 'SESSION_EXPIRED', message: 'Sesi admin telah berakhir.' };
             }
             const requestBody = { ...payload, ...(isAdminSessionValid() ? { token: adminSessionToken } : {}) };
-            isMutating = true; setSyncBadge('updating');
+            isMutating = true;
+            setSyncBadge('updating');
             let lastError = null;
+            let needRefreshAfterPost = false;
+
             try {
                 for (let attempt = 0; attempt <= maxRetries; attempt++) {
                     try {
-                        const json = await fetchJsonSafe(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(requestBody) });
+                        const json = await fetchJsonSafe(APPS_SCRIPT_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify(requestBody)
+                        }, 15000);
                         if (json && json.code === 'SESSION_EXPIRED') {
                             if (typeof rollbackFn === 'function') { rollbackFn(); saveLocalCacheAndRender({ force: true }); }
                             clearAdminSession(json.message || 'Sesi admin telah berakhir.');
                             openPinModal();
                             return json;
                         }
-                        let needRefreshAfterPost = false;
-
-                        // Di dalam loop try:
                         if (json && (json.status === 'ok' || json.status === 'success')) {
                             if (json.expiresInMs && isAdminSessionValid()) {
                                 setAdminSession(adminSessionToken, Number(json.expiresInMs));
@@ -2492,14 +2514,6 @@
                             }
                             recordSyncSuccess();
                             return json;
-                        }
-                        
-                        // Di bagian finally:
-                        } finally {
-                            isMutating = false;
-                            if (needRefreshAfterPost) {
-                                fetchAllFromDataBase(true, true); // <-- JALAN langsung setelah isMutating false
-                            }
                         }
                         if (json && json.status === 'error') {
                             if (typeof rollbackFn === 'function') { rollbackFn(); saveLocalCacheAndRender({ force: true }); }
@@ -2515,7 +2529,12 @@
                 recordSyncFailure(lastError);
                 showToast('Gagal menyimpan ke DataBase. Perubahan dikembalikan.', 'error');
                 return null;
-            } finally { isMutating = false; }
+            } finally {
+                isMutating = false;
+                if (needRefreshAfterPost) {
+                    fetchAllFromDataBase(true, true);
+                }
+            }
         }
         function setSyncBadge(state) {
             const el = document.getElementById('syncIndicator');
@@ -2582,16 +2601,19 @@
             if (!silent) setSyncBadge('syncing');
             try {
                 const tokenParam = isAdminSessionValid() ? `&token=${encodeURIComponent(adminSessionToken)}` : '';
-                if (!forceFull && hasInitialServerSync && currentDataVersion) {
-                    const verJson = await fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getVersion${tokenParam}&t=${Date.now()}`);
-                    if (verJson && (verJson.status === 'ok' || verJson.status === 'success') && verJson.version !== undefined && String(verJson.version) === String(currentDataVersion)) { recordSyncSuccess(); return; }
-                }
-                const json = await fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getAll${tokenParam}&t=${Date.now()}`);
+                const json = await fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getAll${tokenParam}&t=${Date.now()}`, {}, 15000);
                 const validPayload = extractValidPayload(json);
-                if (validPayload) { applyServerDataToState(validPayload); recordSyncSuccess(); }
-                else recordSyncFailure(new Error('EMPTY_OR_ERROR_PAYLOAD'));
-            } catch (err) { recordSyncFailure(err); }
-            finally { isSyncInFlight = false; }
+                if (validPayload) {
+                    applyServerDataToState(validPayload);
+                    recordSyncSuccess();
+                } else {
+                    recordSyncFailure(new Error('EMPTY_OR_ERROR_PAYLOAD'));
+                }
+            } catch (err) {
+                recordSyncFailure(err);
+            } finally {
+                isSyncInFlight = false;
+            }
         }
 
         // Fast Keypad dengan pointerdown agar tidak ada delay 300ms klik mobile
@@ -2622,17 +2644,17 @@
             });
         }
 
-        // Polling pintar: Admin 10 detik, Anggota 45 detik
+        // Polling pintar: Admin 7 detik, Anggota 15 detik
         function startSmartPolling() {
             let lastPollTime = 0;
             setInterval(() => {
                 if (document.hidden || isMutating || isSyncInFlight) return;
-                const interval = isAdminSessionValid() ? 10000 : 45000;
+                const interval = isAdminSessionValid() ? 7000 : 15000;
                 if (Date.now() - lastPollTime >= interval) {
                     lastPollTime = Date.now();
                     fetchAllFromDataBase(true, false);
                 }
-            }, 5000);
+            }, 3000);
         }
 
         // ================= INITIALIZATION =================
