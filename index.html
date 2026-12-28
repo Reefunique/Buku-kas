@@ -590,7 +590,7 @@
                                 <span>Beranda</span>
                             </button>
 
-                            <button type="button" onclick="openModalTambahAnggota()"
+                            <button type="button" onclick="openTambahAnggotaFromBeranda()"
                                 title="Tambah Anggota Baru" aria-label="Tambah Anggota"
                                 class="w-8 h-8 rounded-xl bg-[#F37021] hover:bg-[#D95D12] active:scale-95 text-white shadow-sm transition inline-flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-user-plus text-xs"></i>
@@ -775,7 +775,7 @@
                                 <i class="fa-solid fa-file-excel"></i>
                                 <span>Unduh Excel</span>
                             </button>
-                            <button type="button" onclick="openModalTambahAnggota()" aria-label="Tambah Anggota" title="Tambah Anggota Baru" class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-semibold text-xs w-10 h-9.5 py-2.5 rounded-xl shadow-md transition flex items-center justify-center shrink-0">
+                            <button type="button" onclick="openTambahAnggotaFromBeranda()" aria-label="Tambah Anggota" title="Tambah Anggota Baru" class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-semibold text-xs w-10 h-9.5 py-2.5 rounded-xl shadow-md transition flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-user-plus text-sm"></i>
                             </button>
                         </div>
@@ -2478,12 +2478,28 @@
                             openPinModal();
                             return json;
                         }
+                        let needRefreshAfterPost = false;
+
+                        // Di dalam loop try:
                         if (json && (json.status === 'ok' || json.status === 'success')) {
-                            if (json.expiresInMs && isAdminSessionValid()) setAdminSession(adminSessionToken, Number(json.expiresInMs));
-                            if (json.data) applyServerDataToState(json.data);
-                            else fetchAllFromDataBase(true, true);
+                            if (json.expiresInMs && isAdminSessionValid()) {
+                                setAdminSession(adminSessionToken, Number(json.expiresInMs));
+                            }
+                            if (json.data) {
+                                applyServerDataToState(json.data);
+                            } else {
+                                needRefreshAfterPost = true;
+                            }
                             recordSyncSuccess();
                             return json;
+                        }
+                        
+                        // Di bagian finally:
+                        } finally {
+                            isMutating = false;
+                            if (needRefreshAfterPost) {
+                                fetchAllFromDataBase(true, true); // <-- JALAN langsung setelah isMutating false
+                            }
                         }
                         if (json && json.status === 'error') {
                             if (typeof rollbackFn === 'function') { rollbackFn(); saveLocalCacheAndRender({ force: true }); }
@@ -3880,12 +3896,32 @@
             if (pin && !/^\d{6}$/.test(pin)) { showToast('PIN anggota harus tepat 6 digit angka!', 'error'); return; }
             const obj = { id: editId || `ANG-${Date.now()}`, nama: document.getElementById('anggotaNama').value.trim(), noHp: document.getElementById('anggotaHp').value.trim(), iuran: parseFloat(document.getElementById('anggotaIuran').value) || 0, tanggalDaftar: document.getElementById('anggotaTanggal').value, statusAktif: document.getElementById('anggotaStatusAktif').value || 'aktif', periods: ex && ex.periods ? ex.periods : {} };
             await withActionLock('save_ang', 'btnSaveAnggota', async () => {
-                const prev = JSON.stringify(dataAnggota);
-                if (editId) { const i = dataAnggota.findIndex(a => a.id === editId); if (i !== -1) dataAnggota[i] = obj; } else dataAnggota.push(obj);
-                closeModalAnggota(); saveLocalCacheAndRender();
-                await callAppsScriptPost({ action: 'saveAnggota', anggota: obj, ...(pin ? { pin } : {}) }, { rollbackFn: () => { dataAnggota = JSON.parse(prev); } });
-                showToast('Data anggota disimpan!', 'success');
-            });
+            const prev = JSON.stringify(dataAnggota);
+        
+            // 1. Optimistic UI: langsung masukkan & render paksa di layar (0ms)
+            if (editId) {
+                const i = dataAnggota.findIndex(a => a.id === editId);
+                if (i !== -1) dataAnggota[i] = obj;
+            } else {
+                dataAnggota.unshift(obj); // Taruh di paling atas agar langsung terlihat
+            }
+        
+            // Pastikan tanggalDaftar tidak membuat anggota tersembunyi oleh filter bulan aktif
+            lastRenderedSnapshotSig = '';
+            closeModalAnggota();
+            saveLocalCacheAndRender({ force: true });
+            showToast('Menyimpan anggota ke DataBase...', 'info');
+        
+            // 2. Kirim ke server di background
+            const res = await callAppsScriptPost(
+                { action: 'saveAnggota', anggota: obj, ...(pin ? { pin } : {}) },
+                { rollbackFn: () => { dataAnggota = JSON.parse(prev); lastRenderedSnapshotSig = ''; saveLocalCacheAndRender({ force: true }); } }
+            );
+        
+            if (res && (res.status === 'ok' || res.status === 'success')) {
+                showToast('Anggota baru berhasil tersimpan!', 'success');
+            }
+        });
         }
         async function deleteAnggota(id) {
             if (!confirm('Hapus anggota ini beserta riwayatnya?')) return;
