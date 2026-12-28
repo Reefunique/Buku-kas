@@ -2140,56 +2140,81 @@
             });
         }
 
-        // ================= REKENING =================
+        // ================= RENDER KARTU REKENING DI BERANDA (TOGGLE MATA LIHAT/SENSOR) =================
+        const rekeningVisibility = { 1: false, 2: false };
+
+        function toggleRekeningVisibility(index) {
+            rekeningVisibility[index] = !rekeningVisibility[index];
+            renderBerandaRekeningCards();
+        }
+
         function renderBerandaRekeningCards() {
             const grid = document.getElementById('berandaRekeningGrid');
             if (!grid) return;
-        
+
             const norm = normalizeInfoRekening(infoRekening);
             const accounts = [];
-        
+
             if (norm.bank1 || norm.noRek1 || norm.atasNama1) {
                 accounts.push({
                     index: 1,
-                    label: 'Rek 1',
+                    label: 'REK 1',
                     bank: norm.bank1 || 'Bank / E-Wallet',
                     noRek: norm.noRek1 || '-',
                     atasNama: norm.atasNama1 || '-',
-                    badgeColor: 'text-brand-600'
+                    badgeColor: 'text-brand-700'
                 });
             }
+
             if (norm.bank2 || norm.noRek2 || norm.atasNama2) {
                 accounts.push({
                     index: 2,
-                    label: 'Rek 2',
+                    label: 'REK 2',
                     bank: norm.bank2 || 'Bank / E-Wallet',
                     noRek: norm.noRek2 || '-',
                     atasNama: norm.atasNama2 || '-',
                     badgeColor: 'text-sky-600'
                 });
             }
-        
+
             if (accounts.length === 0) {
-                grid.innerHTML = `<div class="col-span-2 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center text-xs text-slate-400">Rekening tujuan pembayaran belum diatur oleh Admin.</div>`;
+                grid.innerHTML = `
+                    <div class="col-span-full bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center text-xs text-slate-400">
+                        Rekening tujuan pembayaran belum diatur oleh Admin.
+                    </div>
+                `;
                 return;
             }
-        
-            grid.innerHTML = accounts.map(acc => `
-                <div class="bg-slate-50/70 p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-1.5 sm:gap-3 hover:border-brand-200 transition min-w-0">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1 sm:gap-2 min-w-0">
-                            <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 shrink-0">${escapeHtml(acc.label)}</span>
-                            <span class="text-[10px] sm:text-xs font-extrabold ${acc.badgeColor} uppercase truncate">${escapeHtml(acc.bank)}</span>
+
+            grid.innerHTML = accounts.map(acc => {
+                const isVisible = Boolean(rekeningVisibility[acc.index]);
+                const displayNo = isVisible ? acc.noRek : maskTwoFrontTwoBack(acc.noRek);
+                const displayName = isVisible ? acc.atasNama : maskTwoFrontTwoBack(acc.atasNama);
+                const eyeIcon = isVisible ? 'fa-eye' : 'fa-eye-slash';
+                const eyeTitle = isVisible ? 'Sembunyikan (Sensor)' : 'Tampilkan Lengkap';
+
+                return `
+                    <div class="bg-slate-50/70 p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-2 hover:border-brand-200 transition min-w-0">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1 sm:gap-2">
+                                <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 whitespace-nowrap">${escapeHtml(acc.label)}</span>
+                                <span class="text-[11px] sm:text-xs font-extrabold ${acc.badgeColor} uppercase truncate">${escapeHtml(acc.bank)}</span>
+                            </div>
+                            <span class="text-xs sm:text-base font-extrabold font-mono text-slate-900 mt-1.5 block tracking-wide truncate">${escapeHtml(displayNo)}</span>
+                            <span class="text-[10px] sm:text-xs text-slate-500 block mt-0.5 truncate">a.n. ${escapeHtml(displayName)}</span>
                         </div>
-                        <span class="text-[11px] sm:text-base font-extrabold font-mono text-slate-900 mt-1.5 block tracking-tight truncate">${escapeHtml(maskTwoFrontTwoBack(acc.noRek))}</span>
-                        <span class="text-[9px] sm:text-xs text-slate-500 block mt-0.5 truncate">a.n. ${escapeHtml(maskTwoFrontTwoBack(acc.atasNama))}</span>
+                        <button
+                            type="button"
+                            onclick="toggleRekeningVisibility(${acc.index})"
+                            aria-label="${eyeTitle}"
+                            title="${eyeTitle}"
+                            class="shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-200/70 hover:bg-brand-100 active:scale-95 text-slate-600 hover:text-brand-700 flex items-center justify-center transition"
+                        >
+                            <i class="fa-solid ${eyeIcon} text-[11px] sm:text-xs"></i>
+                        </button>
                     </div>
-                    <span class="shrink-0 inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-slate-200/70 text-slate-500 text-[9px] sm:text-[10px] font-semibold">
-                        <i class="fa-solid fa-eye-slash"></i>
-                        <span class="hidden sm:inline">Disensor</span>
-                    </span>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function renderBayarModalRekeningList() {
