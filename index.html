@@ -2432,6 +2432,21 @@
             return '62' + digits;
         }
 
+        function openWhatsAppDirect(rawPhone, messageText) {
+            const waNumber = formatWaNumber(rawPhone);
+            if (!waNumber) return false;
+            const encodedMsg = encodeURIComponent(messageText || '');
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+            if (isMobile) {
+                // Langsung buka aplikasi WhatsApp tanpa halaman perantara api.whatsapp.com
+                window.location.href = `whatsapp://send?phone=${waNumber}&text=${encodedMsg}`;
+            } else {
+                window.open(`https://wa.me/${waNumber}?text=${encodedMsg}`, '_blank', 'noopener,noreferrer');
+            }
+            return true;
+        }
+
         // ================= API HELPER =================
         function buildDataSnapshotSignature() {
             const txSig = dataTransaksi.map(t => `${t.id}|${t.tanggal}|${t.tipe}|${t.kategori}|${t.nominal}|${t.keterangan || ''}`).join(';;');
@@ -3455,10 +3470,9 @@
                             `_(Jika dana belum masuk, silakan tolak melalui Panel Admin Buku Kas Modern)_`
                         ].join('\n');
 
-                        const waUrl = `https://wa.me/${waBendahara}?text=${encodeURIComponent(waMsg)}`;
                         setTimeout(() => {
-                            window.open(waUrl, '_blank', 'noopener,noreferrer');
-                        }, 600);
+                            openWhatsAppDirect(waBendahara, waMsg);
+                        }, 300);
                     } else {
                         showToast('Nomor WA Bendahara belum diatur di Panel Admin.', 'info');
                     }
@@ -3735,9 +3749,16 @@
                     'Setelah transfer, mohon unggah bukti pembayaran melalui aplikasi *Buku Kas Modern*. Terima kasih!'
                 ].join('\n');
 
-                const waHref = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}` : '#';
+                const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                const waHref = waNum
+                    ? (isMobileDevice
+                        ? `whatsapp://send?phone=${waNum}&text=${encodeURIComponent(waMsg)}`
+                        : `https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}`)
+                    : 'javascript:void(0)';
                 const waBtnAttr = waNum
-                    ? `href="${waHref}" target="_blank" rel="noopener noreferrer"`
+                    ? (isMobileDevice
+                        ? `href="${waHref}"`
+                        : `href="${waHref}" target="_blank" rel="noopener noreferrer"`)
                     : `href="javascript:void(0)" onclick="showToast('Nomor WA anggota belum diisi.', 'error')"`;
 
                 const btnLihatBukti = (buktiUrl && isSafeImageUrl(buktiUrl))
@@ -3791,8 +3812,8 @@
                                     <i class="fa-solid fa-check-double text-[11px]"></i> Tandai Lunas
                                 </button>
                                 <a ${waBtnAttr} class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                    <i class="fa-brands fa-whatsapp text-sm"></i> Ingatkan WA
-                                </a>
+                                <i class="fa-brands fa-whatsapp text-sm"></i> Ingatkan WA
+                            </a>
                             </div>
                         </div>`;
                 }
