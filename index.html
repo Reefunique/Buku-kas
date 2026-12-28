@@ -3107,8 +3107,6 @@
                 });
             }
 
-            const mMasuk = new Array(12).fill(0), mKeluar = new Array(12).fill(0);
-            dataTransaksi.forEach(tx => { if (tx.tanggal && tx.tanggal.startsWith(String(selectedYear))) { const idx = parseInt(tx.tanggal.split('-')[1], 10) - 1; if (idx >= 0 && idx < 12) { if (tx.tipe === 'pemasukan') mMasuk[idx] += tx.nominal; else mKeluar[idx] += tx.nominal; } } });
             if (lineChartInstance) {
                 lineChartInstance.data.datasets[0].data = mMasuk;
                 lineChartInstance.data.datasets[1].data = mKeluar;
