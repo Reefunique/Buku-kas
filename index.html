@@ -3412,7 +3412,7 @@
                 closeBayarModal();
                 saveLocalCacheAndRender();
                 showToast('Mengunggah bukti & mengirim konfirmasi...', 'info');
-        
+
                 const res = await callAppsScriptPost({
                     action: 'ajukanKonfirmasi',
                     anggotaId: memberId,
@@ -3426,9 +3426,42 @@
                         folderId: TARGET_DRIVE_FOLDER_ID
                     }
                 }, { maxRetries: 1 }); // kurangi retry agar tidak terasa menunggu lama saat gagal
-        
+
                 if (res && (res.status === 'ok' || res.status === 'success')) {
-                    showToast('Konfirmasi terkirim ke Admin!', 'success');
+                    showToast('Konfirmasi terkirim! Membuka WhatsApp Bendahara...', 'success');
+
+                    const normRek = normalizeInfoRekening(infoRekening);
+                    const waBendahara = formatWaNumber(normRek.waBendahara);
+                    const shortPeriod = formatPeriodKeyToShort(periodKey);
+
+                    if (waBendahara) {
+                        const buktiLink = res.buktiUrl || resolveBuktiUrl(getBuktiSource(memberId, periodKey)) || '-';
+                        const confirmLink = res.waConfirmUrl || '';
+
+                        const waMsg = [
+                            `*NOTIFIKASI PEMBAYARAN IURAN KAS*`,
+                            ``,
+                            `Halo Bendahara, anggota berikut telah mengunggah bukti transfer:`,
+                            `- Nama : *${member.nama}*`,
+                            `- Periode : *${shortPeriod}*`,
+                            `- Nominal : *${formatRupiah(member.iuran)}*`,
+                            `- Bukti Transfer : ${buktiLink}`,
+                            ...(confirmLink ? [
+                                ``,
+                                `✅ *Klik link di bawah ini untuk langsung mengonfirmasi LUNAS:*`,
+                                confirmLink
+                            ] : []),
+                            ``,
+                            `_(Jika dana belum masuk, silakan tolak melalui Panel Admin Buku Kas Modern)_`
+                        ].join('\n');
+
+                        const waUrl = `https://wa.me/${waBendahara}?text=${encodeURIComponent(waMsg)}`;
+                        setTimeout(() => {
+                            window.open(waUrl, '_blank', 'noopener,noreferrer');
+                        }, 600);
+                    } else {
+                        showToast('Nomor WA Bendahara belum diatur di Panel Admin.', 'info');
+                    }
                 }
             });
         }
