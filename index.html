@@ -3111,8 +3111,9 @@
 
             const mMasuk = new Array(12).fill(0);
             const mKeluar = new Array(12).fill(0);
+            let totalTxCount = 0;
 
-            // 1. Hitung dari dataTransaksi berdasarkan Keterangan (fallback ke tanggal)
+            // Hitung murni dari Riwayat Transaksi berdasarkan bulan & tahun di Keterangan (fallback ke tanggal)
             dataTransaksi.forEach(tx => {
                 const parsed = extractPeriodFromTx(tx);
                 if (!parsed || parsed.year !== yearStr) return;
@@ -3121,28 +3122,9 @@
                 if (idx >= 0 && idx < 12) {
                     if (tx.tipe === 'pemasukan') mMasuk[idx] += (Number(tx.nominal) || 0);
                     else mKeluar[idx] += (Number(tx.nominal) || 0);
+                    totalTxCount++; // Setiap 1 baris transaksi dihitung +1
                 }
             });
-
-            // 2. Pastikan iuran anggota yang berstatus LUNAS pada periode YYYY-MM ikut terbaca
-            const mIuranLunas = new Array(12).fill(0);
-            dataAnggota.forEach(member => {
-                if (!member.periods) return;
-                for (let i = 0; i < 12; i++) {
-                    const pk = `${yearStr}-${String(i + 1).padStart(2, '0')}`;
-                    const pData = member.periods[pk];
-                    if (pData && (pData.status === 'lunas' || pData.statusBayar === 'lunas')) {
-                        mIuranLunas[i] += (Number(member.iuran) || 0);
-                    }
-                }
-            });
-
-            // Gunakan nilai terbesar per bulan agar tidak dobel jika sudah ada di dataTransaksi
-            for (let i = 0; i < 12; i++) {
-                if (mIuranLunas[i] > mMasuk[i]) {
-                    mMasuk[i] = mIuranLunas[i];
-                }
-            }
 
             const totalMasuk = mMasuk.reduce((a, b) => a + b, 0);
             const totalKeluar = mKeluar.reduce((a, b) => a + b, 0);
@@ -3151,11 +3133,9 @@
             document.getElementById('distribusiPemasukanVal').innerText = formatRupiah(totalMasuk);
             document.getElementById('distribusiPengeluaranVal').innerText = formatRupiah(totalKeluar);
 
-            // Hitung jumlah bulan/transaksi untuk angka tengah donut chart
-            const activeCount = mMasuk.filter(v => v > 0).length + mKeluar.filter(v => v > 0).length;
+            // Angka di tengah bulatan = total jumlah transaksi di Riwayat Transaksi pada tahun tersebut
             const centerCountEl = document.getElementById('donutCenterCount');
-            if (centerCountEl) centerCountEl.innerText = activeCount || 0;
-
+            if (centerCountEl) centerCountEl.innerText = totalTxCount;
             const legendMasukEl = document.getElementById('distribusiLegendMasuk');
             const legendKeluarEl = document.getElementById('distribusiLegendKeluar');
 
@@ -3244,7 +3224,7 @@
                 });
             }
 
-            if (lineChartInstance) {
+                if (lineChartInstance) {
                 lineChartInstance.data.datasets[0].data = mMasuk;
                 lineChartInstance.data.datasets[1].data = mKeluar;
                 lineChartInstance.update('none');
@@ -3254,8 +3234,32 @@
                     data: {
                         labels: monthNames.map(m => m.slice(0, 3)),
                         datasets: [
-                            { label: 'Pemasukan', data: mMasuk, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 5, pointBackgroundColor: '#10b981', tension: 0.35, fill: true },
-                            { label: 'Pengeluaran', data: mKeluar, borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,0.08)', borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 5, pointBackgroundColor: '#f43f5e', tension: 0.35, fill: true }
+                            {
+                                label: 'Pemasukan',
+                                data: mMasuk,
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16,185,129,0.12)',
+                                borderWidth: 3,
+                                pointRadius: 4.5,
+                                pointHoverRadius: 6,
+                                pointBackgroundColor: '#10b981',
+                                pointBorderColor: '#10b981',
+                                tension: 0,
+                                fill: true
+                            },
+                            {
+                                label: 'Pengeluaran',
+                                data: mKeluar,
+                                borderColor: '#f43f5e',
+                                backgroundColor: 'rgba(244,63,94,0.08)',
+                                borderWidth: 3,
+                                pointRadius: 4.5,
+                                pointHoverRadius: 6,
+                                pointBackgroundColor: '#f43f5e',
+                                pointBorderColor: '#f43f5e',
+                                tension: 0,
+                                fill: true
+                            }
                         ]
                     },
                     options: {
@@ -3267,26 +3271,46 @@
                                 display: true,
                                 position: 'top',
                                 labels: {
-                                    boxWidth: 24,
-                                    boxHeight: 10,
-                                    padding: 14,
-                                    font: { family: 'Inter', size: 11, weight: '600' },
-                                    color: '#64748b'
+                                    boxWidth: 26,
+                                    boxHeight: 11,
+                                    padding: 16,
+                                    font: { family: 'Inter', size: 12, weight: '600' },
+                                    color: '#475569'
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        return `${ctx.dataset.label}: ${formatRupiah(ctx.raw)}`;
+                                    }
                                 }
                             }
                         },
                         scales: {
                             x: {
                                 grid: { color: 'rgba(148,163,184,0.18)' },
-                                ticks: { font: { family: 'Inter', size: 10 }, color: '#64748b' }
+                                ticks: {
+                                    autoSkip: false,
+                                    maxRotation: 0,
+                                    minRotation: 0,
+                                    font: { family: 'Inter', size: 10, weight: '500' },
+                                    color: '#64748b'
+                                }
                             },
                             y: {
                                 beginAtZero: true,
+                                suggestedMax: 140000,
                                 grid: { color: 'rgba(148,163,184,0.18)' },
                                 ticks: {
-                                    font: { family: 'Inter', size: 10 },
+                                    stepSize: 20000,
+                                    font: { family: 'Inter', size: 10, weight: '500' },
                                     color: '#64748b',
-                                    callback: function(value) { return value.toLocaleString('id-ID'); }
+                                    callback: function(value) {
+                                        if (value >= 1000000) {
+                                            return 'Rp ' + (value / 1000000).toFixed(value % 1000000 === 0 ? 0 : 1) + 'jt';
+                                        }
+                                        return 'Rp ' + (value / 1000) + 'k';
+                                    }
                                 }
                             }
                         }
