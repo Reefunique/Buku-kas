@@ -2999,6 +2999,7 @@
             const mMasuk = new Array(12).fill(0);
             const mKeluar = new Array(12).fill(0);
 
+            // 1. Hitung dari dataTransaksi di tahun yang dipilih (selectedYear)
             yearTransactions.forEach(tx => {
                 const idx = parseInt(tx.tanggal.split('-')[1], 10) - 1;
                 if (idx >= 0 && idx < 12) {
@@ -3006,6 +3007,26 @@
                     else mKeluar[idx] += (Number(tx.nominal) || 0);
                 }
             });
+
+            // 2. Pastikan iuran anggota yang berstatus LUNAS pada periode YYYY-MM ikut terbaca
+            const mIuranLunas = new Array(12).fill(0);
+            dataAnggota.forEach(member => {
+                if (!member.periods) return;
+                for (let i = 0; i < 12; i++) {
+                    const pk = `${yearStr}-${String(i + 1).padStart(2, '0')}`;
+                    const pData = member.periods[pk];
+                    if (pData && (pData.status === 'lunas' || pData.statusBayar === 'lunas')) {
+                        mIuranLunas[i] += (Number(member.iuran) || 0);
+                    }
+                }
+            });
+
+            // Gunakan nilai terbesar per bulan agar tidak dobel jika sudah ada di dataTransaksi
+            for (let i = 0; i < 12; i++) {
+                if (mIuranLunas[i] > mMasuk[i]) {
+                    mMasuk[i] = mIuranLunas[i];
+                }
+            }
 
             const totalMasuk = mMasuk.reduce((a, b) => a + b, 0);
             const totalKeluar = mKeluar.reduce((a, b) => a + b, 0);
