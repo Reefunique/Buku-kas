@@ -2986,6 +2986,50 @@
             });
         }
 
+        // Membaca tahun & bulan (0-11) dari kolom Keterangan di Riwayat Transaksi.
+        // Jika di Keterangan tidak ada nama bulan/tahun, fallback ke tx.tanggal.
+        function extractPeriodFromTx(tx) {
+            const ket = String(tx.keterangan || '').toLowerCase();
+            const monthPatterns = [
+                { idx: 0, re: /\b(januari|jan)\b/i },
+                { idx: 1, re: /\b(februari|feb)\b/i },
+                { idx: 2, re: /\b(maret|mar)\b/i },
+                { idx: 3, re: /\b(april|apr)\b/i },
+                { idx: 4, re: /\b(mei|may)\b/i },
+                { idx: 5, re: /\b(juni|jun)\b/i },
+                { idx: 6, re: /\b(juli|jul)\b/i },
+                { idx: 7, re: /\b(agustus|agu|ags|aug)\b/i },
+                { idx: 8, re: /\b(september|sep|sept)\b/i },
+                { idx: 9, re: /\b(oktober|okt|oct)\b/i },
+                { idx: 10, re: /\b(november|nov)\b/i },
+                { idx: 11, re: /\b(desember|des|dec)\b/i }
+            ];
+
+            // 1. Cek format YYYY-MM di Keterangan (contoh: 2027-01)
+            const isoMatch = ket.match(/\b(20\d{2})-(0[1-9]|1[0-2])\b/);
+            if (isoMatch) {
+                return { year: isoMatch[1], monthIdx: parseInt(isoMatch[2], 10) - 1 };
+            }
+
+            // 2. Cek nama bulan & tahun di Keterangan (contoh: "Januari 2027" atau "Feb 2027")
+            const yearMatch = ket.match(/\b(20\d{2})\b/);
+            const foundMonth = monthPatterns.find(p => p.re.test(ket));
+            if (foundMonth && yearMatch) {
+                return { year: yearMatch[1], monthIdx: foundMonth.idx };
+            }
+
+            // 3. Fallback ke tx.tanggal jika Keterangan tidak memuat bulan & tahun
+            const tgl = String(tx.tanggal || '');
+            if (/^\d{4}-\d{2}/.test(tgl)) {
+                return {
+                    year: tgl.slice(0, 4),
+                    monthIdx: parseInt(tgl.slice(5, 7), 10) - 1
+                };
+            }
+
+            return null;
+        }
+
         function renderCharts(periodTransactions) {
             if (typeof Chart === 'undefined') return;
             const donutCanvas = document.getElementById('donutChart');
@@ -2994,14 +3038,16 @@
 
             // Hitung 12 bulan penuh di tahun yang sedang dipilih (selectedYear)
             const yearStr = String(selectedYear);
-            const yearTransactions = dataTransaksi.filter(t => (t.tanggal || '').startsWith(yearStr));
 
             const mMasuk = new Array(12).fill(0);
             const mKeluar = new Array(12).fill(0);
 
-            // 1. Hitung dari dataTransaksi di tahun yang dipilih (selectedYear)
-            yearTransactions.forEach(tx => {
-                const idx = parseInt(tx.tanggal.split('-')[1], 10) - 1;
+            // 1. Hitung dari dataTransaksi berdasarkan Keterangan (fallback ke tanggal)
+            dataTransaksi.forEach(tx => {
+                const parsed = extractPeriodFromTx(tx);
+                if (!parsed || parsed.year !== yearStr) return;
+
+                const idx = parsed.monthIdx;
                 if (idx >= 0 && idx < 12) {
                     if (tx.tipe === 'pemasukan') mMasuk[idx] += (Number(tx.nominal) || 0);
                     else mKeluar[idx] += (Number(tx.nominal) || 0);
