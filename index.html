@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net;">
     <title>Buku Kas Modern</title>
 
     <!-- Preconnect untuk mempercepat DNS & TLS -->
@@ -200,14 +200,17 @@
         });
       }
       function hideSplashScreen() {
-        const splash = document.getElementById('splash-screen');
-        if (splash && !splash.classList.contains('hide')) {
-          splash.classList.add('hide');
-        }
-        if (typeof refreshChartsLayout === 'function') {
-          refreshChartsLayout();
-        }
+      const splash = document.getElementById('splash-screen');
+      if (splash && !splash.classList.contains('hide')) {
+        splash.classList.add('hide');
       }
+      if (typeof renderBeranda === 'function') {
+        renderBeranda();
+      }
+      if (typeof refreshChartsLayout === 'function') {
+        refreshChartsLayout();
+      }
+    }
       // Dipercepat agar buka aplikasi langsung tampil tanpa menunggu lama
       window.addEventListener('load', () => {
         setTimeout(hideSplashScreen, 250);
@@ -3876,14 +3879,8 @@
             showToast('Transaksi dihapus.', 'info');
         }
         function openTambahAnggotaFromBeranda() {
-            if (!isAdminSessionValid()) {
-                showToast('Silakan login PIN Admin terlebih dahulu untuk menambah anggota.', 'info');
-                openPinModal();
-                return;
-            }
-            openModalTambahAnggota();
+        openModalTambahAnggota();
         }
-
         function openModalTambahAnggota() {
             document.getElementById('modalAnggotaTitle').innerText = 'Tambah Anggota Baru';
             document.getElementById('anggotaEditId').value = '';
