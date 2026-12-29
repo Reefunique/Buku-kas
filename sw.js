@@ -3,7 +3,7 @@ const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './logo-bukukas%20modren.png'
+  './logo-buku kas.png'
 ];
 
 self.addEventListener('install', (event) => {
