@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net;">
-    <title>Buku Kas Modern</title>
+    <title>Buku Kas</title>
 
     <!-- Preconnect untuk mempercepat DNS & TLS -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
@@ -231,7 +231,7 @@
                 <path fill-rule="evenodd" clip-rule="evenodd" d="M24 46 H84 C90.6 46 96 51.4 96 58 V84 C96 90.6 90.6 96 84 96 H36 C29.4 96 24 90.6 24 84 Z M78 66 A5.5 5.5 0 1 0 78 77 A5.5 5.5 0 1 0 78 66 Z" fill="#FFA43B"/>
             </svg>
         </template>
-        <p class="splash-title">BUKU KAS MODERN</p>
+        <p class="splash-title">BUKU KAS</p>
         <p class="splash-subtitle">Pengelolaan Kas &amp; Tagihan Transparan</p>
     </div>
 
@@ -351,7 +351,7 @@
             </div>
 
             <div class="pt-4 mt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center">
-                Buku Kas Modern · Periode <span id="drawerPeriodLabel" class="font-semibold text-slate-600">Des 2026</span>
+                Buku Kas · Periode <span id="drawerPeriodLabel" class="font-semibold text-slate-600">Des 2026</span>
             </div>
         </div>
     </div>
@@ -1569,7 +1569,7 @@
             <div id="kuitansiPrintArea" class="p-5 bg-white space-y-4">
                 <div class="flex items-start justify-between border-b-2 border-dashed border-slate-200 pb-3.5">
                     <div>
-                        <h4 class="font-extrabold text-slate-900 text-sm tracking-tight">BUKU KAS MODERN</h4>
+                        <h4 class="font-extrabold text-slate-900 text-sm tracking-tight">BUKU KAS</h4>
                         <p class="text-[11px] text-slate-500">Bukti Penerimaan Iuran Kas Resmi</p>
                     </div>
                     <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-[11px] uppercase tracking-wider border border-emerald-300">
@@ -1612,7 +1612,7 @@
                 </div>
 
                 <p class="text-[10px] text-slate-400 text-center pt-1">
-                    Kuitansi ini diterbitkan secara elektronik oleh sistem Buku Kas Modern dan sah tanpa tanda tangan basah.
+                    Kuitansi ini diterbitkan secara elektronik oleh sistem Buku Kas dan sah tanpa tanda tangan basah.
                 </p>
             </div>
 
@@ -3720,7 +3720,7 @@
                                 confirmLink
                             ] : []),
                             ``,
-                            `_(Jika dana belum masuk, silakan tolak melalui Panel Admin Buku Kas Modern)_`
+                            `_(Jika dana belum masuk, silakan tolak melalui Panel Admin Buku Kas)_`
                         ].join('\n');
         
                         setTimeout(() => {
@@ -4041,9 +4041,9 @@
                     `Sekadar mengingatkan ya, untuk pembayaran iuran kas periode *${shortPeriod}* sebesar *${formatRupiah(member.iuran)}* saat ini belum tercatat lunas.`,
                     ...(rekLines.length ? ['', 'Pembayaran bisa ditransfer melalui salah satu rekening berikut:', '', ...rekLines] : []),
                     '',
-                    'Setelah transfer, mohon unggah bukti pembayarannya melalui aplikasi *Buku Kas Modern* ya:',
+                    'Setelah transfer, mohon unggah bukti pembayarannya melalui aplikasi *Buku Kas* ya:',
                     '',
-                    '*🔗 https://muhammadwahyuramadhan.github.io/Buku-Kas-Modern*',
+                    '*🔗 https://reefunique.github.io/Buku-kas/*',
                     `🔑 PIN Masuk: *${memberPin}*`,
                     '',
                     'Terima kasih banyak atas kerja samanya! 🙏✨'
