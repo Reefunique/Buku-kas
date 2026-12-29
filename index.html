@@ -4476,7 +4476,7 @@
 
             const noKuitansi = `KW-${String(periodKey).replace('-', '')}-${String(member.id).slice(-4).toUpperCase()}`;
             const tanggalLunas = pData.tanggalBayar || '-';
-            const bendahara = normRek.atasNama1 || 'Bendahara Buku Kas Modern';
+            const bendahara = normRek.atasNama1 || 'Bendahara Buku Kas';
             const nominalStr = formatRupiah(member.iuran);
 
             document.getElementById('kuitansiNo').innerText = noKuitansi;
@@ -4504,7 +4504,7 @@
             // Siapkan teks untuk tombol "Salin Teks"
             activeKuitansiText = [
                 'KUITANSI DIGITAL LUNAS',
-                'BUKU KAS MODERN',
+                '*BUKU KAS*',
                 '--------------------------------',
                 `No. Kuitansi     : ${noKuitansi}`,
                 `Telah Terima Dari: ${member.nama}`,
@@ -4514,7 +4514,7 @@
                 `Status           : LUNAS`,
                 `Penerima         : ${bendahara}`,
                 '--------------------------------',
-                'Bukti pembayaran sah diterbitkan oleh Buku Kas Modern.'
+                'Bukti pembayaran sah diterbitkan oleh *Buku Kas*.'
             ].join('\n');
 
             document.getElementById('kuitansiModal').classList.remove('hidden');
