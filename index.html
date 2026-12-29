@@ -507,25 +507,25 @@
                 </div>
 
                 <!-- KARTU REKENING TUJUAN PEMBAYARAN IURAN -->
-                <div class="bg-white rounded-3xl p-5 md:p-6 shadow-sm border border-slate-100 space-y-4">
-                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="bg-white rounded-3xl p-4 sm:p-5 md:p-6 shadow-sm border border-slate-100 space-y-3.5 sm:space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-start gap-3">
                             <div class="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 border border-brand-100 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-building-columns text-base"></i>
                             </div>
-                            <div>
-                                <h3 class="text-base font-bold text-slate-900 leading-snug">Rekening Tujuan Pembayaran Iuran</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Nomor &amp; nama disensor di beranda. Klik <strong>Cek &amp; Bayar Tagihan</strong> lalu tekan <strong>Bayar</strong> untuk melihat lengkap &amp; menyalin.</p>
+                            <div class="min-w-0">
+                                <h3 class="text-[15px] sm:text-base font-bold text-slate-900 leading-snug">Rekening Tujuan Pembayaran Iuran</h3>
+                                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug">Nomor &amp; nama disensor di beranda. Klik <strong>Cek &amp; Bayar Tagihan</strong> lalu tekan <strong>Bayar</strong> untuk melihat lengkap &amp; menyalin.</p>
                             </div>
                         </div>
 
-                        <button type="button" onclick="navigateBerandaSection('tagihan')" class="self-center sm:self-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/90 transition shrink-0">
+                        <button type="button" onclick="navigateBerandaSection('tagihan')" class="self-center sm:self-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/90 transition shrink-0 shadow-xs">
                             <i class="fa-solid fa-wallet text-[11px]"></i>
                             <span>Cek &amp; Bayar Tagihan</span>
                         </button>
                     </div>
 
-                    <div id="berandaRekeningGrid" class="grid grid-cols-2 gap-2 sm:gap-3"></div>
+                    <div id="berandaRekeningGrid" class="grid grid-cols-2 gap-2.5 sm:gap-3"></div>
                 </div>
 
                 <!-- Charts Section -->
@@ -2265,7 +2265,7 @@
             if (norm.bank1 || norm.noRek1 || norm.atasNama1) {
                 accounts.push({
                     index: 1,
-                    label: 'REK 1',
+                    label: 'REKENING 1',
                     bank: norm.bank1 || 'Bank / E-Wallet',
                     noRek: norm.noRek1 || '-',
                     atasNama: norm.atasNama1 || '-',
@@ -2276,7 +2276,7 @@
             if (norm.bank2 || norm.noRek2 || norm.atasNama2) {
                 accounts.push({
                     index: 2,
-                    label: 'REK 2',
+                    label: 'REKENING 2',
                     bank: norm.bank2 || 'Bank / E-Wallet',
                     noRek: norm.noRek2 || '-',
                     atasNama: norm.atasNama2 || '-',
@@ -2301,24 +2301,31 @@
                 const eyeTitle = isVisible ? 'Sembunyikan (Sensor)' : 'Tampilkan Lengkap';
 
                 return `
-                    <div class="bg-slate-50/70 p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-2 hover:border-brand-200 transition min-w-0">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-1 sm:gap-2">
-                                <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 whitespace-nowrap">${escapeHtml(acc.label)}</span>
+                    <div class="bg-slate-50/70 p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 flex flex-col justify-between gap-2 hover:border-brand-200 transition min-w-0">
+                        <!-- Baris Atas: Label REKENING 1/2 (kiri) & Logo Bank (kanan) -->
+                        <div class="flex items-center justify-between gap-1.5 min-w-0">
+                            <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">${escapeHtml(acc.label)}</span>
+                            <div class="shrink-0">
                                 ${getBankLogoHtml(acc.bank, acc.badgeColor)}
                             </div>
-                            <span class="text-xs sm:text-base font-extrabold font-mono text-slate-900 mt-1.5 block tracking-wide truncate">${escapeHtml(displayNo)}</span>
-                            <span class="text-[10px] sm:text-xs text-slate-500 block mt-0.5 truncate">a.n. ${escapeHtml(displayName)}</span>
                         </div>
-                        <button
-                            type="button"
-                            onclick="toggleRekeningVisibility(${acc.index})"
-                            aria-label="${eyeTitle}"
-                            title="${eyeTitle}"
-                            class="shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-200/70 hover:bg-brand-100 active:scale-95 text-slate-600 hover:text-brand-700 flex items-center justify-center transition"
-                        >
-                            <i class="fa-solid ${eyeIcon} text-[11px] sm:text-xs"></i>
-                        </button>
+
+                        <!-- Baris Tengah: Nomor Rekening + Tombol Mata sejajar -->
+                        <div class="flex items-center justify-between gap-1.5 min-w-0 mt-0.5">
+                            <span class="text-[11px] sm:text-base font-extrabold font-mono text-slate-900 tracking-tight truncate">${escapeHtml(displayNo)}</span>
+                            <button
+                                type="button"
+                                onclick="toggleRekeningVisibility(${acc.index})"
+                                aria-label="${eyeTitle}"
+                                title="${eyeTitle}"
+                                class="shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-slate-200/75 hover:bg-brand-100 active:scale-95 text-slate-600 hover:text-brand-700 flex items-center justify-center transition"
+                            >
+                                <i class="fa-solid ${eyeIcon} text-[10px] sm:text-xs"></i>
+                            </button>
+                        </div>
+
+                        <!-- Baris Bawah: Atas Nama -->
+                        <span class="text-[9.5px] sm:text-xs text-slate-500 block truncate">a.n. ${escapeHtml(displayName)}</span>
                     </div>
                 `;
             }).join('');
