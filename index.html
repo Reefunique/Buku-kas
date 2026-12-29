@@ -4353,10 +4353,18 @@
         function syncAdminRekPreview() {
             const norm = normalizeInfoRekening(infoRekening);
             const gv = id => (document.getElementById(id)?.value || '').trim();
-            document.getElementById('adminPreviewBank1').innerText = gv('inputNamaBank1') || norm.bank1 || '-';
+            const bank1 = gv('inputNamaBank1') || norm.bank1 || '';
+            const bank2 = gv('inputNamaBank2') || norm.bank2 || '';
+
+            document.getElementById('adminPreviewBank1').innerHTML = bank1
+                ? getBankLogoHtml(bank1, 'text-brand-600')
+                : '<span class="text-[10px] sm:text-xs font-extrabold text-brand-600 uppercase">-</span>';
             document.getElementById('adminPreviewNoRek1').innerText = gv('inputNoRek1') || norm.noRek1 || '-';
             document.getElementById('adminPreviewAtasNama1').innerText = `a.n. ${gv('inputAtasNama1') || norm.atasNama1 || '-'}`;
-            document.getElementById('adminPreviewBank2').innerText = gv('inputNamaBank2') || norm.bank2 || '-';
+
+            document.getElementById('adminPreviewBank2').innerHTML = bank2
+                ? getBankLogoHtml(bank2, 'text-sky-600')
+                : '<span class="text-[10px] sm:text-xs font-extrabold text-sky-600 uppercase">-</span>';
             document.getElementById('adminPreviewNoRek2').innerText = gv('inputNoRek2') || norm.noRek2 || '-';
             document.getElementById('adminPreviewAtasNama2').innerText = `a.n. ${gv('inputAtasNama2') || norm.atasNama2 || '-'}`;
         }
