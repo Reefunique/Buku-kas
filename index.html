@@ -1105,6 +1105,17 @@
                     </div>
                 </div>
 
+               <!-- BANNER TERKUNCI JIKA AKUN ADMIN SUDAH 2 -->
+                <div id="adminRegisterLockedBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl p-3.5 text-center space-y-1.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                        <i class="fa-solid fa-user-lock text-base"></i>
+                    </div>
+                    <p class="text-xs font-extrabold">Pembuatan Akun Admin Terkunci</p>
+                    <p id="adminRegisterLockedDesc" class="text-[11px] text-amber-800 leading-relaxed">
+                        Kuota akun admin sudah mencapai batas maksimal (2/2). Hubungi admin utama jika perlu penggantian akun.
+                    </p>
+                </div>
+
                 <!-- MODE 2: BUAT AKUN ADMIN -->
                 <div id="adminRegisterFields" class="hidden space-y-1.5 sm:space-y-3 text-left">
                     <div>
@@ -1222,8 +1233,9 @@
                     <button type="button" onclick="switchAdminAuthMode('change_pin')" class="font-semibold text-[#00478e] hover:underline flex items-center gap-1">
                         <i class="fa-solid fa-key text-[10px] sm:text-[11px]"></i> Lupa / Ubah PIN?
                     </button>
-                    <button type="button" onclick="switchAdminAuthMode('register')" class="font-medium text-slate-500 hover:text-slate-800 hover:underline">
-                        + Buat Akun Admin
+                    <button type="button" id="btnOpenRegisterAdmin" onclick="switchAdminAuthMode('register')" class="font-medium text-slate-500 hover:text-slate-800 hover:underline inline-flex items-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed disabled:no-underline">
+                        <i id="btnRegisterLockIcon" class="fa-solid fa-plus text-[10px]"></i>
+                        <span id="btnRegisterText">Buat Akun Admin</span>
                     </button>
                 </div>
             </div>
@@ -1882,6 +1894,80 @@
         const PIN_FAIL_STORAGE_KEY = 'buku_kas_pin_fail_count';
         const MAX_PIN_ATTEMPTS_CLIENT = 3;
         const PIN_LOCKOUT_DURATION_MS = 5 * 60 * 1000;
+
+        const MAX_ADMIN_ACCOUNTS = 2;
+        const ADMIN_COUNT_STORAGE_KEY = 'buku_kas_admin_count_v1';
+        let registeredAdminCount = Number(sessionStorage.getItem(ADMIN_COUNT_STORAGE_KEY) || 0);
+
+        function isAdminRegistrationLocked() {
+            return Number(registeredAdminCount) >= MAX_ADMIN_ACCOUNTS;
+        }
+
+        function setRegisteredAdminCount(count) {
+            const parsed = Number(count);
+            if (!Number.isFinite(parsed) || parsed < 0) return;
+            registeredAdminCount = parsed;
+            try {
+                sessionStorage.setItem(ADMIN_COUNT_STORAGE_KEY, String(registeredAdminCount));
+            } catch (e) {}
+            syncAdminRegisterLockUI();
+        }
+
+        function syncAdminRegisterLockUI() {
+            const locked = isAdminRegistrationLocked();
+            const footerBtn = document.getElementById('btnOpenRegisterAdmin');
+            const footerIcon = document.getElementById('btnRegisterLockIcon');
+            const footerText = document.getElementById('btnRegisterText');
+            const lockedBanner = document.getElementById('adminRegisterLockedBanner');
+            const lockedDesc = document.getElementById('adminRegisterLockedDesc');
+            const registerFields = document.getElementById('adminRegisterFields');
+            const submitBtn = document.getElementById('btnSubmitPinLogin');
+            const submitText = document.getElementById('adminSubmitBtnText');
+            const keypadBtns = document.querySelectorAll('.pin-keypad-btn');
+
+            if (footerBtn) {
+                footerBtn.disabled = locked;
+                footerBtn.title = locked
+                    ? `Maksimal ${MAX_ADMIN_ACCOUNTS} akun admin sudah tercapai`
+                    : 'Buat akun admin baru';
+            }
+            if (footerIcon) {
+                footerIcon.className = locked ? 'fa-solid fa-lock text-[10px] text-amber-600' : 'fa-solid fa-plus text-[10px]';
+            }
+            if (footerText) {
+                footerText.textContent = locked
+                    ? `Admin Terkunci (${registeredAdminCount}/${MAX_ADMIN_ACCOUNTS})`
+                    : 'Buat Akun Admin';
+            }
+            if (lockedDesc) {
+                lockedDesc.textContent = `Kuota akun admin sudah mencapai batas maksimal (${registeredAdminCount}/${MAX_ADMIN_ACCOUNTS}). Tidak bisa membuat akun admin baru.`;
+            }
+
+            if (adminAuthMode === 'register') {
+                if (locked) {
+                    lockedBanner?.classList.remove('hidden');
+                    registerFields?.classList.add('hidden');
+                    keypadBtns.forEach(b => { b.disabled = true; });
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.style.backgroundColor = '#94a3b8';
+                    }
+                    if (submitText) submitText.textContent = 'Terkunci (Maks. 2 Admin)';
+                    setAdminModalStatus(`Batas maksimal ${MAX_ADMIN_ACCOUNTS} akun admin telah tercapai.`, 'error');
+                } else {
+                    lockedBanner?.classList.add('hidden');
+                    registerFields?.classList.remove('hidden');
+                    keypadBtns.forEach(b => { b.disabled = false; });
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.style.backgroundColor = '#008c62';
+                    }
+                    if (submitText) submitText.textContent = 'Daftar Akun';
+                }
+            } else {
+                lockedBanner?.classList.add('hidden');
+            }
+        }
 
         const MEMBER_PIN_FAIL_PREFIX = 'buku_kas_member_fail_';
         const MEMBER_PIN_LOCKOUT_PREFIX = 'buku_kas_member_lock_';
@@ -2821,6 +2907,10 @@
         function applyServerDataToState(data, isSilentSync = false) {
             const payload = extractValidPayload(data);
             if (!payload) return;
+            const adminCountVal = data?.adminCount ?? data?.jumlahAdmin ?? payload?.adminCount ?? payload?.jumlahAdmin;
+            if (adminCountVal !== undefined && adminCountVal !== null) {
+                setRegisteredAdminCount(adminCountVal);
+            }
             if (payload.version !== undefined && payload.version !== null) currentDataVersion = String(payload.version);
             if (payload.kasAwal !== undefined || payload.saldoAwal !== undefined) kasAwal = parseFloat(payload.kasAwal ?? payload.saldoAwal) || 0;
             if (Array.isArray(payload.transaksi)) dataTransaksi = payload.transaksi.map(normalizeTransaksiItem);
@@ -2909,6 +2999,7 @@
         // ================= INITIALIZATION =================
         document.addEventListener('DOMContentLoaded', () => {
             restoreAdminSessionFromStorage();
+            syncAdminRegisterLockUI();
             bindFastKeypad('.pin-keypad-btn', pressPinKey, clearPin, backspacePin);
             bindFastKeypad('.member-pin-keypad-btn', pressMemberPinKey, clearMemberPin, backspaceMemberPin);
             updateLiveClock();
@@ -3224,10 +3315,11 @@
                 if (submitText) submitText.textContent = 'Simpan PIN Baru';
                 if (cancelBtn) cancelBtn.textContent = 'Batal';
                 if (footerLinks) footerLinks.style.display = 'none';
-                setActiveAdminInput('adminOldVerifyInput');
+               setActiveAdminInput('adminOldVerifyInput');
                 document.querySelectorAll('.pin-keypad-btn').forEach(b => b.disabled = false);
                 if (submitBtn) submitBtn.disabled = false;
             }
+            syncAdminRegisterLockUI();
         }
 
         function handleAdminCancel() {
@@ -3345,6 +3437,10 @@
                     }
                 }
             } else if (adminAuthMode === 'register') {
+                if (isAdminRegistrationLocked()) {
+                    syncAdminRegisterLockUI();
+                    return;
+                }
                 const name = (document.getElementById('adminUsernameInput')?.value || '').trim();
                 const wa = (document.getElementById('adminRegWaInput')?.value || '').trim();
                 const newPin = (document.getElementById('adminRegPinInput')?.value || '').trim();
@@ -3377,10 +3473,17 @@
                         noHp: wa
                     }, { maxRetries: 1 });
                     if (res && (res.status === 'ok' || res.status === 'success')) {
+                        const nextCount = (res.adminCount !== undefined)
+                            ? Number(res.adminCount)
+                            : (registeredAdminCount + 1);
+                        setRegisteredAdminCount(nextCount);
                         switchAdminAuthMode('login');
                         setAdminModalStatus(`Akun Admin "${name}" berhasil dibuat!`, 'success');
                         showToast('Akun Admin berhasil dibuat!', 'success');
                     } else {
+                        if (res && res.adminCount !== undefined) {
+                            setRegisteredAdminCount(res.adminCount);
+                        }
                         setAdminModalStatus((res && res.message) ? res.message : 'Gagal membuat akun Admin.', 'error');
                     }
                 } finally {
