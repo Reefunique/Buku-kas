@@ -4699,7 +4699,7 @@
         function closeModalAnggota() { document.getElementById('anggotaModal').classList.add('hidden'); }
 
         
-function formatIsoToSlashDate(isoStr) {
+        function formatIsoToSlashDate(isoStr) {
             if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || '-';
             const [y, m, d] = isoStr.split('-');
             return `${d}/${m}/${y}`;
@@ -4716,8 +4716,11 @@ function formatIsoToSlashDate(isoStr) {
                 return;
             }
 
-            const statusRaw = document.getElementById('anggotaStatusAktif').value || 'aktif';
-            const statusLabel = statusRaw.toLowerCase() === 'nonaktif' ? 'Nonaktif' : 'Aktif';
+            const isPublicSubmission = !editId && !isAdminSessionValid();
+            const statusRaw = isPublicSubmission
+                ? 'pending'
+                : (document.getElementById('anggotaStatusAktif').value || 'aktif');
+
             const obj = {
                 id: editId || `ANG-${Date.now()}`,
                 nama: document.getElementById('anggotaNama').value.trim(),
@@ -4727,8 +4730,6 @@ function formatIsoToSlashDate(isoStr) {
                 statusAktif: statusRaw,
                 periods: ex && ex.periods ? ex.periods : {}
             };
-
-            const isPublicSubmission = !editId && !isAdminSessionValid();
 
             await withActionLock('save_ang', 'btnSaveAnggota', async () => {
                 const prev = JSON.stringify(dataAnggota);
@@ -4761,14 +4762,25 @@ function formatIsoToSlashDate(isoStr) {
                     return;
                 }
 
-                // Jika daftar dari Beranda (tanpa login Admin), kirim pengajuan + buka WA Bendahara
+                // Daftar dari Beranda (tanpa login Admin) -> kirim data + buka WA Bendahara
                 closeModalAnggota();
                 showToast('Mengirim data anggota untuk verifikasi Admin...', 'info');
 
-                const res = await callAppsScriptPost(
-                    { action: 'saveAnggota', anggota: obj, pin, requireWaApproval: true },
-                    { maxRetries: 1 }
-                );
+                let res = null;
+                try {
+                    res = await fetchJsonSafe(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'saveAnggota',
+                            anggota: obj,
+                            pin,
+                            requireWaApproval: true
+                        })
+                    }, 15000);
+                } catch (err) {
+                    console.warn('Kirim pengajuan anggota ke server:', err);
+                }
 
                 const normRek = normalizeInfoRekening(infoRekening);
                 const waBendahara = formatWaNumber(normRek.waBendahara);
@@ -4784,7 +4796,7 @@ function formatIsoToSlashDate(isoStr) {
                     `- Tanggal: *${formatIsoToSlashDate(obj.tanggalDaftar)}*`,
                     `- Nominal: *${formatRupiah(obj.iuran)}*`,
                     `- PIN Login: *${pin}*`,
-                    `- Status: *${statusLabel}*`,
+                    `- Status: *Pending*`,
                     ``,
                     `✅ Setujui di sini:`,
                     `${confirmLink}`,
