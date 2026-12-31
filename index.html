@@ -1199,8 +1199,36 @@
                     </div>
                 </div>
 
-                <div id="adminStatusMsg" class="text-center text-[10px] sm:text-xs font-medium min-h-[12px] sm:min-h-[16px] text-slate-500"></div>
+                <!-- MODE 4: RESET SEMUA AKUN ADMIN (Verifikasi Nama & No. WA) -->
+                <div id="adminResetFields" class="hidden space-y-2 text-left">
+                    <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3 py-2 text-[10px] sm:text-xs leading-relaxed">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                        <strong>Peringatan:</strong> Masukkan <strong>Nama Admin</strong> dan <strong>No. WA / HP</strong> yang terdaftar untuk menghapus <strong>semua akun admin</strong> di spreadsheet.
+                    </div>
+                    <div>
+                        <label for="adminResetNameInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1">Nama Admin Terdaftar</label>
+                        <input
+                            type="text"
+                            id="adminResetNameInput"
+                            placeholder="Contoh: Wahyu"
+                            class="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                        >
+                    </div>
+                    <div>
+                        <label for="adminResetWaInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1">No. WhatsApp / HP Terdaftar</label>
+                        <input
+                            type="text"
+                            id="adminResetWaInput"
+                            inputmode="none"
+                            readonly
+                            onclick="setActiveAdminInput('adminResetWaInput')"
+                            placeholder="Masukkan No. WA"
+                            class="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 text-center font-mono focus:outline-none focus:ring-2 focus:ring-rose-500 transition"
+                        >
+                    </div>
+                </div>
 
+                <div id="adminStatusMsg" class="text-center text-[10px] sm:text-xs font-medium min-h-[12px] sm:min-h-[16px] text-slate-500"></div>
                 <!-- Keypad Angka (Kompak di HP) -->
                 <div id="pinKeypadGrid" class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
                     <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">1</button>
@@ -1217,25 +1245,36 @@
                     <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm sm:text-base border border-slate-200/70 disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-delete-left"></i></button>
                 </div>
 
-                <!-- Tombol Utama & Batal -->
-                <div class="space-y-1.5 sm:space-y-2 pt-0.5 sm:pt-1">
+                <!-- Tombol Utama & Baris Tombol Sejajar -->
+                <div class="space-y-2 pt-1">
                     <button type="button" id="btnSubmitPinLogin" onclick="submitPinLogin()" class="w-full bg-[#00478e] hover:opacity-95 active:scale-95 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-2.5 sm:py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-xs sm:text-sm">
                         <i class="fa-solid fa-right-to-bracket"></i>
                         <span id="adminSubmitBtnText">Masuk</span>
                     </button>
-                    <button type="button" id="adminCancelBtn" onclick="handleAdminCancel()" class="w-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold py-2 sm:py-2.5 rounded-xl transition text-[11px] sm:text-xs">
-                        Batal / Kembali ke Beranda
-                    </button>
+
+                    <!-- Baris 2 Kolom Sejajar: Batal / Kembali (Merah) & + Buat Akun Admin (Hijau) -->
+                    <div id="adminActionButtonsRow" class="grid grid-cols-2 gap-2">
+                        <button type="button" id="adminCancelBtn" onclick="handleAdminCancel()" class="w-full bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-bold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-[11px] sm:text-xs">
+                            <span class="w-5 h-5 rounded-full bg-white text-[#00478e] inline-flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-house text-[10px]"></i>
+                            </span>
+                            <span id="adminCancelBtnText">Batal / Kembali</span>
+                        </button>
+
+                        <button type="button" id="btnOpenRegisterAdmin" onclick="switchAdminAuthMode('register')" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-[11px] sm:text-xs">
+                            <i id="btnRegisterLockIcon" class="fa-solid fa-plus text-[10px]"></i>
+                            <span id="btnRegisterText">Buat Akun Admin</span>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Link Bawah -->
-                <div id="adminFooterLinks" class="flex items-center justify-between pt-0.5 sm:pt-1 text-[11px] sm:text-xs">
+                <!-- Link Bawah: Lupa / Ubah PIN? (Kiri) & Reset (Kanan) -->
+                <div id="adminFooterLinks" class="flex items-center justify-between pt-1 text-[11px] sm:text-xs">
                     <button type="button" onclick="switchAdminAuthMode('change_pin')" class="font-semibold text-[#00478e] hover:underline flex items-center gap-1">
                         <i class="fa-solid fa-key text-[10px] sm:text-[11px]"></i> Lupa / Ubah PIN?
                     </button>
-                    <button type="button" id="btnOpenRegisterAdmin" onclick="switchAdminAuthMode('register')" class="font-medium text-slate-500 hover:text-slate-800 hover:underline inline-flex items-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed disabled:no-underline">
-                        <i id="btnRegisterLockIcon" class="fa-solid fa-plus text-[10px]"></i>
-                        <span id="btnRegisterText">Buat Akun Admin</span>
+                    <button type="button" id="btnOpenResetAdmin" onclick="switchAdminAuthMode('reset_admin')" class="font-bold text-rose-600 hover:text-rose-700 hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-right text-[11px]"></i> Reset
                     </button>
                 </div>
             </div>
@@ -3215,7 +3254,8 @@
             const targetIds = [
                 'realPinInput',
                 'adminRegWaInput', 'adminRegPinInput',
-                'adminOldVerifyInput', 'adminNewPinInput', 'adminConfirmPinInput'
+                'adminOldVerifyInput', 'adminNewPinInput', 'adminConfirmPinInput',
+                'adminResetWaInput'
             ];
             targetIds.forEach(id => {
                 const el = document.getElementById(id);
@@ -3224,14 +3264,14 @@
                     el.classList.add('ring-2', 'ring-offset-1');
                     el.classList.add(
                         adminAuthMode === 'register' ? 'ring-emerald-500' :
-                        (adminAuthMode === 'change_pin' ? 'ring-amber-500' : 'ring-[#00478e]')
+                        (adminAuthMode === 'change_pin' ? 'ring-amber-500' :
+                        (adminAuthMode === 'reset_admin' ? 'ring-rose-500' : 'ring-[#00478e]'))
                     );
                 } else {
-                    el.classList.remove('ring-2', 'ring-offset-1', 'ring-emerald-500', 'ring-amber-500', 'ring-[#00478e]');
+                    el.classList.remove('ring-2', 'ring-offset-1', 'ring-emerald-500', 'ring-amber-500', 'ring-rose-500', 'ring-[#00478e]');
                 }
             });
         }
-
         function toggleAdminPinVisibility() {
             isAdminPinVisible = !isAdminPinVisible;
             const input = document.getElementById('realPinInput');
@@ -3264,14 +3304,18 @@
             const loginFields = document.getElementById('adminLoginFields');
             const registerFields = document.getElementById('adminRegisterFields');
             const changeFields = document.getElementById('adminChangeFields');
+            const resetFields = document.getElementById('adminResetFields');
             const submitBtn = document.getElementById('btnSubmitPinLogin');
             const submitText = document.getElementById('adminSubmitBtnText');
-            const cancelBtn = document.getElementById('adminCancelBtn');
+            const actionRow = document.getElementById('adminActionButtonsRow');
+            const registerBtn = document.getElementById('btnOpenRegisterAdmin');
+            const cancelBtnText = document.getElementById('adminCancelBtnText');
             const footerLinks = document.getElementById('adminFooterLinks');
 
             loginFields?.classList.add('hidden');
             registerFields?.classList.add('hidden');
             changeFields?.classList.add('hidden');
+            resetFields?.classList.add('hidden');
 
             if (mode === 'login') {
                 if (header) header.style.backgroundColor = '#00478e';
@@ -3282,7 +3326,9 @@
                 const pInput = document.getElementById('realPinInput');
                 if (pInput) pInput.value = '';
                 if (submitText) submitText.textContent = 'Masuk';
-                if (cancelBtn) cancelBtn.textContent = 'Batal / Kembali ke Beranda';
+                if (cancelBtnText) cancelBtnText.textContent = 'Batal / Kembali';
+                if (actionRow) actionRow.className = 'grid grid-cols-2 gap-2';
+                registerBtn?.classList.remove('hidden');
                 if (footerLinks) footerLinks.style.display = 'flex';
                 setActiveAdminInput('realPinInput');
                 updatePinLockoutUi();
@@ -3297,7 +3343,9 @@
                     if (el) el.value = '';
                 });
                 if (submitText) submitText.textContent = 'Daftar Akun';
-                if (cancelBtn) cancelBtn.textContent = 'Batal';
+                if (cancelBtnText) cancelBtnText.textContent = 'Batal';
+                if (actionRow) actionRow.className = 'grid grid-cols-1';
+                registerBtn?.classList.add('hidden');
                 if (footerLinks) footerLinks.style.display = 'none';
                 setActiveAdminInput('adminRegWaInput');
                 document.querySelectorAll('.pin-keypad-btn').forEach(b => b.disabled = false);
@@ -3313,15 +3361,34 @@
                     if (el) el.value = '';
                 });
                 if (submitText) submitText.textContent = 'Simpan PIN Baru';
-                if (cancelBtn) cancelBtn.textContent = 'Batal';
+                if (cancelBtnText) cancelBtnText.textContent = 'Batal';
+                if (actionRow) actionRow.className = 'grid grid-cols-1';
+                registerBtn?.classList.add('hidden');
                 if (footerLinks) footerLinks.style.display = 'none';
-               setActiveAdminInput('adminOldVerifyInput');
+                setActiveAdminInput('adminOldVerifyInput');
+                document.querySelectorAll('.pin-keypad-btn').forEach(b => b.disabled = false);
+                if (submitBtn) submitBtn.disabled = false;
+            } else if (mode === 'reset_admin') {
+                if (header) header.style.backgroundColor = '#e11d48';
+                if (submitBtn) submitBtn.style.backgroundColor = '#e11d48';
+                if (title) title.textContent = 'Reset Akun Admin';
+                if (subtitle) subtitle.textContent = 'Verifikasi Nama & No. WA untuk menghapus semua akun';
+                resetFields?.classList.remove('hidden');
+                ['adminResetNameInput', 'adminResetWaInput'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                if (submitText) submitText.textContent = 'Hapus Semua Akun Admin';
+                if (cancelBtnText) cancelBtnText.textContent = 'Batal';
+                if (actionRow) actionRow.className = 'grid grid-cols-1';
+                registerBtn?.classList.add('hidden');
+                if (footerLinks) footerLinks.style.display = 'none';
+                setActiveAdminInput('adminResetWaInput');
                 document.querySelectorAll('.pin-keypad-btn').forEach(b => b.disabled = false);
                 if (submitBtn) submitBtn.disabled = false;
             }
             syncAdminRegisterLockUI();
         }
-
         function handleAdminCancel() {
             if (adminAuthMode !== 'login') {
                 switchAdminAuthMode('login');
@@ -3523,9 +3590,43 @@
                         switchAdminAuthMode('login');
                         setAdminModalStatus('PIN Admin berhasil diperbarui! Silakan login.', 'success');
                         showToast('PIN Admin berhasil diperbarui!', 'success');
-                    } else {
+         } else {
                         setAdminModalStatus((res && res.message) ? res.message : 'Data verifikasi (PIN Lama / No. WA) tidak ditemukan di database!', 'error');
                         showToast((res && res.message) ? res.message : 'Gagal mengubah PIN.', 'error');
+                    }
+                } finally {
+                    isVerifyingPin = false;
+                }
+            } else if (adminAuthMode === 'reset_admin') {
+                const name = (document.getElementById('adminResetNameInput')?.value || '').trim();
+                const wa = (document.getElementById('adminResetWaInput')?.value || '').trim();
+                if (!name) {
+                    setAdminModalStatus('Silakan isi Nama Admin yang terdaftar!', 'error');
+                    document.getElementById('adminResetNameInput')?.focus();
+                    return;
+                }
+                if (!wa) {
+                    setAdminModalStatus('Silakan isi No. WA / HP yang terdaftar!', 'error');
+                    setActiveAdminInput('adminResetWaInput');
+                    return;
+                }
+                isVerifyingPin = true;
+                try {
+                    const res = await callAppsScriptPost({
+                        action: 'resetAdminAccounts',
+                        nama: name,
+                        noWa: wa,
+                        noHp: wa
+                    }, { maxRetries: 1 });
+                    if (res && (res.status === 'ok' || res.status === 'success')) {
+                        setRegisteredAdminCount(0);
+                        resetPinLockoutState();
+                        switchAdminAuthMode('login');
+                        setAdminModalStatus('Semua akun admin berhasil dihapus! Silakan buat akun baru.', 'success');
+                        showToast('Semua akun admin berhasil direset.', 'success');
+                    } else {
+                        setAdminModalStatus((res && res.message) ? res.message : 'Nama atau No. WA tidak cocok dengan data Admin!', 'error');
+                        showToast((res && res.message) ? res.message : 'Reset gagal.', 'error');
                     }
                 } finally {
                     isVerifyingPin = false;
