@@ -4698,35 +4698,110 @@
 
         function closeModalAnggota() { document.getElementById('anggotaModal').classList.add('hidden'); }
 
+        
+function formatIsoToSlashDate(isoStr) {
+            if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || '-';
+            const [y, m, d] = isoStr.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
         async function handleSaveAnggota(e) {
             e.preventDefault();
             const editId = document.getElementById('anggotaEditId').value;
             const ex = editId ? dataAnggota.find(a => a.id === editId) : null;
-            const pin = document.getElementById('anggotaPin').value.trim();
-            if (pin && !/^\d{6}$/.test(pin)) { showToast('PIN anggota harus tepat 6 digit angka!', 'error'); return; }
-            const obj = { id: editId || `ANG-${Date.now()}`, nama: document.getElementById('anggotaNama').value.trim(), noHp: document.getElementById('anggotaHp').value.trim(), iuran: parseFloat(document.getElementById('anggotaIuran').value) || 0, tanggalDaftar: document.getElementById('anggotaTanggal').value, statusAktif: document.getElementById('anggotaStatusAktif').value || 'aktif', periods: ex && ex.periods ? ex.periods : {} };
+            const pinInput = document.getElementById('anggotaPin').value.trim();
+            const pin = pinInput || '123456';
+            if (!/^\d{6}$/.test(pin)) {
+                showToast('PIN anggota harus tepat 6 digit angka!', 'error');
+                return;
+            }
+
+            const statusRaw = document.getElementById('anggotaStatusAktif').value || 'aktif';
+            const statusLabel = statusRaw.toLowerCase() === 'nonaktif' ? 'Nonaktif' : 'Aktif';
+            const obj = {
+                id: editId || `ANG-${Date.now()}`,
+                nama: document.getElementById('anggotaNama').value.trim(),
+                noHp: document.getElementById('anggotaHp').value.trim(),
+                iuran: parseFloat(document.getElementById('anggotaIuran').value) || 0,
+                tanggalDaftar: document.getElementById('anggotaTanggal').value,
+                statusAktif: statusRaw,
+                periods: ex && ex.periods ? ex.periods : {}
+            };
+
+            const isPublicSubmission = !editId && !isAdminSessionValid();
+
             await withActionLock('save_ang', 'btnSaveAnggota', async () => {
                 const prev = JSON.stringify(dataAnggota);
-                if (editId) {
-                    const i = dataAnggota.findIndex(a => a.id === editId);
-                    if (i !== -1) dataAnggota[i] = obj;
-                } else {
-                    dataAnggota.unshift(obj);
+
+                // Jika sudah login sebagai Admin, langsung simpan seperti biasa
+                if (!isPublicSubmission) {
+                    if (editId) {
+                        const i = dataAnggota.findIndex(a => a.id === editId);
+                        if (i !== -1) dataAnggota[i] = obj;
+                    } else {
+                        dataAnggota.unshift(obj);
+                    }
+                    lastRenderedSnapshotSig = '';
+                    closeModalAnggota();
+                    saveLocalCacheAndRender({ force: true });
+                    showToast('Menyimpan anggota ke DataBase...', 'info');
+                    const res = await callAppsScriptPost(
+                        { action: 'saveAnggota', anggota: obj, pin },
+                        {
+                            rollbackFn: () => {
+                                dataAnggota = JSON.parse(prev);
+                                lastRenderedSnapshotSig = '';
+                                saveLocalCacheAndRender({ force: true });
+                            }
+                        }
+                    );
+                    if (res && (res.status === 'ok' || res.status === 'success')) {
+                        showToast('Anggota berhasil tersimpan!', 'success');
+                    }
+                    return;
                 }
-                lastRenderedSnapshotSig = '';
+
+                // Jika daftar dari Beranda (tanpa login Admin), kirim pengajuan + buka WA Bendahara
                 closeModalAnggota();
-                saveLocalCacheAndRender({ force: true });
-                showToast('Menyimpan anggota ke DataBase...', 'info');
+                showToast('Mengirim data anggota untuk verifikasi Admin...', 'info');
+
                 const res = await callAppsScriptPost(
-                    { action: 'saveAnggota', anggota: obj, ...(pin ? { pin } : {}) },
-                    { rollbackFn: () => { dataAnggota = JSON.parse(prev); lastRenderedSnapshotSig = ''; saveLocalCacheAndRender({ force: true }); } }
+                    { action: 'saveAnggota', anggota: obj, pin, requireWaApproval: true },
+                    { maxRetries: 1 }
                 );
-                if (res && (res.status === 'ok' || res.status === 'success')) {
-                    showToast('Anggota baru berhasil tersimpan!', 'success');
+
+                const normRek = normalizeInfoRekening(infoRekening);
+                const waBendahara = formatWaNumber(normRek.waBendahara);
+                const confirmLink = (res && res.waConfirmUrl)
+                    ? res.waConfirmUrl
+                    : `${APPS_SCRIPT_URL}?action=confirmFromWa&waToken=${encodeURIComponent((res && res.waToken) ? res.waToken : obj.id)}`;
+
+                const waMsg = [
+                    `🔔 *Anggota Baru — Buku Kas*`,
+                    ``,
+                    `Halo Bendahara, data berikut menunggu verifikasi:`,
+                    `- Nama: *${obj.nama}*`,
+                    `- Tanggal: *${formatIsoToSlashDate(obj.tanggalDaftar)}*`,
+                    `- Nominal: *${formatRupiah(obj.iuran)}*`,
+                    `- PIN Login: *${pin}*`,
+                    `- Status: *${statusLabel}*`,
+                    ``,
+                    `✅ Setujui di sini:`,
+                    `${confirmLink}`,
+                    ``,
+                    `_(Admin, mohon segera dikonfirmasi ya. Terima kasih — Buku Kas Modern.)_`
+                ].join('\n');
+
+                if (waBendahara) {
+                    showToast('Pengajuan dibuat! Membuka WhatsApp Bendahara...', 'success');
+                    setTimeout(() => {
+                        openWhatsAppDirect(waBendahara, waMsg);
+                    }, 300);
+                } else {
+                    showToast('Nomor WA Bendahara belum diatur di Panel Admin.', 'info');
                 }
             });
         }
-
         async function deleteAnggota(id) {
             if (!confirm('Hapus anggota ini beserta riwayatnya?')) return;
             const prev = JSON.stringify(dataAnggota); dataAnggota = dataAnggota.filter(a => a.id !== id); saveLocalCacheAndRender();
