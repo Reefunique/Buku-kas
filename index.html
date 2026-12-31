@@ -1056,36 +1056,36 @@
     <!-- ================= MODALS & OVERLAYS ================= -->
 
     <!-- 1. ADMIN PIN LOGIN, DAFTAR AKUN & UBAH PIN MODAL -->
-    <div id="adminPinModal" style="z-index: 9000;" class="fixed inset-0 bg-slate-950/75 hidden flex items-center justify-center p-4">
-        <div id="pinCard" class="bg-white rounded-3xl shadow-2xl w-full max-w-[390px] max-h-[92vh] overflow-y-auto border border-slate-100 transition-all">
+    <div id="adminPinModal" style="z-index: 9000;" class="fixed inset-0 bg-slate-950/75 hidden flex items-center justify-center p-2 sm:p-4">
+        <div id="pinCard" class="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[390px] max-h-[96dvh] overflow-hidden border border-slate-100 transition-all flex flex-col">
             <!-- Header Dinamis (Biru: Login | Hijau: Buat Akun | Oranye: Ubah PIN) -->
-            <div id="adminModalHeader" class="bg-[#00478e] text-white px-6 pt-7 pb-6 text-center relative transition-colors duration-300 sticky top-0 z-10">
-                <button type="button" onclick="handleAdminCancel()" class="absolute right-4 top-4 text-white/80 hover:text-white text-2xl leading-none transition" title="Batal / Tutup">&times;</button>
-                <div class="w-14 h-14 rounded-2xl bg-white/15 inline-flex items-center justify-center mb-3 shadow-inner">
-                    <i class="fa-solid fa-lock text-2xl text-white"></i>
+            <div id="adminModalHeader" class="bg-[#00478e] text-white px-4 pt-3 pb-2.5 sm:px-6 sm:pt-7 sm:pb-6 text-center relative transition-colors duration-300 shrink-0">
+                <button type="button" onclick="handleAdminCancel()" class="absolute right-3 top-2.5 sm:right-4 sm:top-4 text-white/80 hover:text-white text-xl sm:text-2xl leading-none transition" title="Batal / Tutup">&times;</button>
+                <div class="w-9 h-9 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-white/15 inline-flex items-center justify-center mb-1 sm:mb-3 shadow-inner">
+                    <i class="fa-solid fa-lock text-base sm:text-2xl text-white"></i>
                 </div>
-                <h3 id="adminHeaderTitle" class="text-xl font-bold leading-snug">Login Admin Buku Kas</h3>
-                <p id="adminHeaderSubtitle" class="text-xs text-white/90 mt-1">Masukkan 6 digit PIN Admin yang aktif</p>
+                <h3 id="adminHeaderTitle" class="text-sm sm:text-xl font-bold leading-tight">Login Admin Buku Kas</h3>
+                <p id="adminHeaderSubtitle" class="text-[10px] sm:text-xs text-white/90 mt-0.5 sm:mt-1 leading-tight">Masukkan 6 digit PIN Admin yang aktif</p>
             </div>
 
-            <div class="p-6 space-y-4">
+            <div class="p-3 sm:p-6 space-y-2 sm:space-y-4">
                 <!-- Alert Error & Lockout -->
-                <div id="pinErrorAlert" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs py-2.5 px-3.5 rounded-xl font-medium text-center">
+                <div id="pinErrorAlert" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-[10px] sm:text-xs py-1.5 px-2.5 sm:py-2.5 sm:px-3.5 rounded-xl font-medium text-center">
                     <div class="flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-circle-exclamation text-rose-600 shrink-0"></i>
                         <span id="pinErrorMsg">PIN salah atau akun tidak aktif!</span>
                     </div>
-                    <div id="pinLockoutTimerBox" class="hidden mt-2 pt-2 border-t border-rose-200/80 flex items-center justify-center gap-2 text-rose-800 font-bold">
+                    <div id="pinLockoutTimerBox" class="hidden mt-1.5 pt-1.5 border-t border-rose-200/80 flex items-center justify-center gap-2 text-rose-800 font-bold">
                         <i class="fa-regular fa-clock animate-pulse"></i>
                         <span>Waktu menunggu:</span>
-                        <span id="pinLockoutCountdown" class="font-mono text-sm bg-rose-100 px-2 py-0.5 rounded-lg tabular-nums">05:00</span>
+                        <span id="pinLockoutCountdown" class="font-mono text-xs sm:text-sm bg-rose-100 px-2 py-0.5 rounded-lg tabular-nums">05:00</span>
                     </div>
                 </div>
 
                 <!-- MODE 1: LOGIN (Input PIN 6 Digit + Mata) -->
-                <div id="adminLoginFields" class="space-y-3 text-left">
+                <div id="adminLoginFields" class="space-y-2 sm:space-y-3 text-left">
                     <div id="adminPinGroup">
-                        <label id="adminPinLabel" for="realPinInput" class="block text-xs font-semibold text-slate-600 mb-1.5">PIN Admin (6 Digit Angka)</label>
+                        <label id="adminPinLabel" for="realPinInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1.5">PIN Admin (6 Digit Angka)</label>
                         <div class="relative flex items-center">
                             <input
                                 type="password"
@@ -1096,28 +1096,28 @@
                                 autocomplete="off"
                                 onclick="setActiveAdminInput('realPinInput')"
                                 placeholder="Masukkan 6 digit angka PIN"
-                                class="w-full px-3.5 pr-11 py-3 rounded-xl border-[1.5px] border-slate-300 bg-white text-slate-800 font-bold text-base tracking-[3px] placeholder:tracking-normal placeholder:font-normal placeholder:text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00478e] transition"
+                                class="w-full px-3 pr-10 py-2 sm:px-3.5 sm:pr-11 sm:py-3 rounded-xl border-[1.5px] border-slate-300 bg-white text-slate-800 font-bold text-sm sm:text-base tracking-[3px] placeholder:tracking-normal placeholder:font-normal placeholder:text-xs sm:placeholder:text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00478e] transition"
                             >
-                            <button type="button" onclick="toggleAdminPinVisibility()" title="Lihat / Sembunyikan PIN" class="absolute right-3 p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
-                                <i id="adminPinEyeIcon" class="fa-regular fa-eye-slash text-base"></i>
+                            <button type="button" onclick="toggleAdminPinVisibility()" title="Lihat / Sembunyikan PIN" class="absolute right-2.5 sm:right-3 p-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+                                <i id="adminPinEyeIcon" class="fa-regular fa-eye-slash text-sm sm:text-base"></i>
                             </button>
                         </div>
                     </div>
                 </div>
 
                 <!-- MODE 2: BUAT AKUN ADMIN -->
-                <div id="adminRegisterFields" class="hidden space-y-3 text-left">
+                <div id="adminRegisterFields" class="hidden space-y-1.5 sm:space-y-3 text-left">
                     <div>
-                        <label for="adminUsernameInput" class="block text-xs font-semibold text-slate-600 mb-1">Nama Admin</label>
+                        <label for="adminUsernameInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1">Nama Admin</label>
                         <input
                             type="text"
                             id="adminUsernameInput"
                             placeholder="Contoh: Wahyu"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                            class="w-full px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                         >
                     </div>
                     <div>
-                        <label for="adminRegWaInput" class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp</label>
+                        <label for="adminRegWaInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1">No. WhatsApp</label>
                         <input
                             type="text"
                             id="adminRegWaInput"
@@ -1125,11 +1125,11 @@
                             readonly
                             onclick="setActiveAdminInput('adminRegWaInput')"
                             placeholder="Masukkan No. WA"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 text-center font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600 transition"
+                            class="w-full px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 text-center font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600 transition"
                         >
                     </div>
                     <div>
-                        <label for="adminRegPinInput" class="block text-xs font-semibold text-slate-600 mb-1">PIN Baru (6 Digit Angka)</label>
+                        <label for="adminRegPinInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1">PIN Baru (6 Digit Angka)</label>
                         <input
                             type="password"
                             id="adminRegPinInput"
@@ -1138,15 +1138,15 @@
                             readonly
                             onclick="setActiveAdminInput('adminRegPinInput')"
                             placeholder="6 digit angka"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 text-center font-mono tracking-[3px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-emerald-600 transition"
+                            class="w-full px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 text-center font-mono tracking-[3px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-emerald-600 transition"
                         >
                     </div>
                 </div>
 
                 <!-- MODE 3: UBAH / RESET PIN ADMIN (Tanpa Sesi Admin) -->
-                <div id="adminChangeFields" class="hidden space-y-3 text-left">
+                <div id="adminChangeFields" class="hidden space-y-1.5 sm:space-y-3 text-left">
                     <div>
-                        <label for="adminOldVerifyInput" class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp / HP Terdaftar (Verifikasi)</label>
+                        <label for="adminOldVerifyInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1">No. WhatsApp / HP Terdaftar (Verifikasi)</label>
                         <input
                             type="text"
                             id="adminOldVerifyInput"
@@ -1154,11 +1154,11 @@
                             readonly
                             onclick="setActiveAdminInput('adminOldVerifyInput')"
                             placeholder="Masukkan PIN lama / No. WA"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 text-center font-mono focus:outline-none focus:ring-2 focus:ring-amber-600 transition"
+                            class="w-full px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 text-center font-mono focus:outline-none focus:ring-2 focus:ring-amber-600 transition"
                         >
                     </div>
                     <div>
-                        <label for="adminNewPinInput" class="block text-xs font-semibold text-slate-600 mb-1">PIN Baru (6 Digit Angka)</label>
+                        <label for="adminNewPinInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1">PIN Baru (6 Digit Angka)</label>
                         <input
                             type="password"
                             id="adminNewPinInput"
@@ -1167,11 +1167,11 @@
                             readonly
                             onclick="setActiveAdminInput('adminNewPinInput')"
                             placeholder="6 digit angka"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 text-center font-mono tracking-[3px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-amber-600 transition"
+                            class="w-full px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 text-center font-mono tracking-[3px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-amber-600 transition"
                         >
                     </div>
                     <div>
-                        <label for="adminConfirmPinInput" class="block text-xs font-semibold text-slate-600 mb-1">Konfirmasi PIN Baru</label>
+                        <label for="adminConfirmPinInput" class="block text-[10px] sm:text-xs font-semibold text-slate-600 mb-0.5 sm:mb-1">Konfirmasi PIN Baru</label>
                         <input
                             type="password"
                             id="adminConfirmPinInput"
@@ -1180,47 +1180,47 @@
                             readonly
                             onclick="setActiveAdminInput('adminConfirmPinInput')"
                             placeholder="Ulangi 6 digit angka"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 text-center font-mono tracking-[3px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-amber-600 transition"
+                            class="w-full px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 text-center font-mono tracking-[3px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-amber-600 transition"
                         >
                     </div>
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-[11px] text-slate-500 leading-relaxed">
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5 sm:p-2.5 text-[9.5px] sm:text-[11px] text-slate-500 leading-tight sm:leading-relaxed">
                         Jika lupa PIN lama, masukkan <strong>No. WhatsApp / HP</strong> yang terdaftar di DataBase Anggota untuk mereset PIN baru Anda.
                     </div>
                 </div>
 
-                <div id="adminStatusMsg" class="text-center text-xs font-medium min-h-[16px] text-slate-500"></div>
+                <div id="adminStatusMsg" class="text-center text-[10px] sm:text-xs font-medium min-h-[12px] sm:min-h-[16px] text-slate-500"></div>
 
-                <!-- Keypad Angka -->
-                <div id="pinKeypadGrid" class="grid grid-cols-3 gap-2.5">
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">1</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">2</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">3</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">4</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">5</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">6</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">7</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">8</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">9</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-base border border-slate-200/70 disabled:opacity-40 disabled:pointer-events-none">C</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">0</button>
-                    <button type="button" class="pin-keypad-btn key-btn h-[50px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-base border border-slate-200/70 disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-delete-left"></i></button>
+                <!-- Keypad Angka (Kompak di HP) -->
+                <div id="pinKeypadGrid" class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">1</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">2</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">3</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">4</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">5</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">6</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">7</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">8</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">9</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm sm:text-base border border-slate-200/70 disabled:opacity-40 disabled:pointer-events-none">C</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-base sm:text-xl border border-slate-200/70 shadow-xs disabled:opacity-40 disabled:pointer-events-none">0</button>
+                    <button type="button" class="pin-keypad-btn key-btn h-[38px] sm:h-[48px] rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm sm:text-base border border-slate-200/70 disabled:opacity-40 disabled:pointer-events-none"><i class="fa-solid fa-delete-left"></i></button>
                 </div>
 
                 <!-- Tombol Utama & Batal -->
-                <div class="space-y-2 pt-1">
-                    <button type="button" id="btnSubmitPinLogin" onclick="submitPinLogin()" class="w-full bg-[#00478e] hover:opacity-95 active:scale-95 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                <div class="space-y-1.5 sm:space-y-2 pt-0.5 sm:pt-1">
+                    <button type="button" id="btnSubmitPinLogin" onclick="submitPinLogin()" class="w-full bg-[#00478e] hover:opacity-95 active:scale-95 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-2.5 sm:py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-xs sm:text-sm">
                         <i class="fa-solid fa-right-to-bracket"></i>
                         <span id="adminSubmitBtnText">Masuk</span>
                     </button>
-                    <button type="button" id="adminCancelBtn" onclick="handleAdminCancel()" class="w-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold py-2.5 rounded-xl transition text-xs">
+                    <button type="button" id="adminCancelBtn" onclick="handleAdminCancel()" class="w-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold py-2 sm:py-2.5 rounded-xl transition text-[11px] sm:text-xs">
                         Batal / Kembali ke Beranda
                     </button>
                 </div>
 
                 <!-- Link Bawah -->
-                <div id="adminFooterLinks" class="flex items-center justify-between pt-1 text-xs">
+                <div id="adminFooterLinks" class="flex items-center justify-between pt-0.5 sm:pt-1 text-[11px] sm:text-xs">
                     <button type="button" onclick="switchAdminAuthMode('change_pin')" class="font-semibold text-[#00478e] hover:underline flex items-center gap-1">
-                        <i class="fa-solid fa-key text-[11px]"></i> Lupa / Ubah PIN?
+                        <i class="fa-solid fa-key text-[10px] sm:text-[11px]"></i> Lupa / Ubah PIN?
                     </button>
                     <button type="button" onclick="switchAdminAuthMode('register')" class="font-medium text-slate-500 hover:text-slate-800 hover:underline">
                         + Buat Akun Admin
