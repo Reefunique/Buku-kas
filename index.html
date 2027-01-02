@@ -819,6 +819,68 @@
                             <input type="text" id="searchAdminAnggotaInput" oninput="debouncedRenderAdminAnggota()" placeholder="Cari nama atau no. HP anggota..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50/70">
                         </div>
                     </div>
+              </div>
+
+                <!-- KARTU PENGATURAN PENGINGAT WHATSAPP (2 KOLOM PERSIS DI HP) -->
+                <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-3.5">
+                    <!-- Header -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-brands fa-whatsapp text-emerald-500 text-lg"></i>
+                            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">Pengaturan Pengingat WhatsApp</h4>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500 leading-relaxed">
+                            Pilih kirim manual per anggota atau otomatis terjadwal sesuai tanggal-bulan-tahun.
+                        </p>
+                        <div class="pt-0.5">
+                            <span id="waModeStatusBadge" class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200/80">
+                                Mode: Manual
+                            </span>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- Grid 2 Kolom (Tetap 2 kolom sejajar di HP) -->
+                    <form onsubmit="handleSaveWaSchedule(event)" class="grid grid-cols-2 gap-3 items-start">
+                        <!-- Kolom Kiri: Mode Pengiriman + Tombol Simpan Jadwal -->
+                        <div class="space-y-3 min-w-0">
+                            <div>
+                                <label for="waReminderMode" class="block text-[11px] sm:text-xs font-bold text-slate-800 mb-1.5">
+                                    Mode Pengiriman
+                                </label>
+                                <div class="relative">
+                                    <select id="waReminderMode" onchange="toggleWaScheduleInputs()" class="w-full appearance-none pl-3 pr-7 py-2 rounded-full border border-slate-300 bg-white text-[11px] sm:text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 truncate">
+                                        <option value="manual">Manual (Klik per Anggota)</option>
+                                        <option value="auto">Otomatis (Terjadwal)</option>
+                                    </select>
+                                    <i class="fa-solid fa-sort text-slate-500 text-[10px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="btnSaveWaSchedule" class="w-full bg-[#009966] hover:bg-[#008055] active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <i class="fa-solid fa-floppy-disk text-[11px]"></i>
+                                <span>Simpan Jadwal</span>
+                            </button>
+                        </div>
+
+                        <!-- Kolom Kanan: Tanggal Kirim + Jam Kirim (WIB) -->
+                        <div class="space-y-2.5 min-w-0">
+                            <div>
+                                <label for="waReminderDate" class="block text-[11px] sm:text-xs font-bold text-slate-400 transition-colors mb-1.5" id="labelWaDate">
+                                    Tanggal Kirim
+                                </label>
+                                <input type="date" id="waReminderDate" disabled class="w-full px-2.5 py-2 rounded-full border border-slate-200 bg-white text-[11px] sm:text-xs font-medium text-slate-400 text-center focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-50/70 disabled:cursor-not-allowed transition">
+                            </div>
+
+                            <div>
+                                <label for="waReminderTime" class="block text-[11px] sm:text-xs font-bold text-slate-400 transition-colors mb-1.5" id="labelWaTime">
+                                    Jam Kirim (WIB)
+                                </label>
+                                <input type="time" id="waReminderTime" value="09:00" disabled class="w-full px-2.5 py-2 rounded-full border border-slate-200 bg-white text-[11px] sm:text-xs font-medium text-slate-400 text-center focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-50/70 disabled:cursor-not-allowed transition">
+                            </div>
+                        </div>
+                    </form>
                 </div>
 
                 <div id="anggotaAdminList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -2094,7 +2156,7 @@
         let dataTransaksi = JSON.parse(localStorage.getItem('buku_kas_transaksi') || '[]');
         let dataAnggota = JSON.parse(localStorage.getItem('buku_kas_anggota') || '[]');
         let infoRekening = normalizeInfoRekening(JSON.parse(localStorage.getItem('buku_kas_rekening') || '{}'));
-
+        let waReminderConfig = JSON.parse(localStorage.getItem('buku_kas_wa_schedule') || '{"mode":"manual","tanggal":"2027-01-17","jam":"09:00"}');
         let donutChartInstance = null;
         let lineChartInstance = null;
         let activeKuitansiText = '';
@@ -2956,6 +3018,11 @@
             if (Array.isArray(payload.anggota)) dataAnggota = payload.anggota.map(normalizeAnggotaItem);
             const rekRaw = payload.rekening || payload.metodePembayaran;
             if (rekRaw && typeof rekRaw === 'object') infoRekening = normalizeInfoRekening(rekRaw);
+            if (payload.waSchedule && typeof payload.waSchedule === 'object') {
+                waReminderConfig = { ...waReminderConfig, ...payload.waSchedule };
+                localStorage.setItem('buku_kas_wa_schedule', JSON.stringify(waReminderConfig));
+                if (!isSilentSync) populateWaScheduleForm();
+            }
             dataAnggota.forEach(a => {
                 if (a.periods) Object.entries(a.periods).forEach(([pk, val]) => {
                     if (val && val.buktiFoto) buktiFotoMemory[`${a.id}_${pk}`] = val.buktiFoto;
@@ -3243,8 +3310,7 @@
             document.getElementById('navAdminDot').classList.remove('hidden');
             document.getElementById('navAdmin').className = "flex flex-col items-center justify-center w-full h-full text-brand-600 font-bold transition relative";
             document.getElementById('navBeranda').className = "flex flex-col items-center justify-center w-full h-full text-slate-400 hover:text-slate-600 font-medium transition";
-            updateAdminAnggotaFilterDisplay(); syncAdminKasAwalDisplay(); populateAdminRekeningForm(); syncAdminRekPreview(); updateRealLocalCacheSize(); renderAdmin();
-        }
+            updateAdminAnggotaFilterDisplay(); syncAdminKasAwalDisplay(); populateAdminRekeningForm(); populateWaScheduleForm(); syncAdminRekPreview(); updateRealLocalCacheSize(); renderAdmin();
         let isAdminPinVisible = false;
         let adminAuthMode = 'login'; // 'login' | 'register' | 'change_pin'
         let activeAdminInputId = 'realPinInput';
@@ -4587,6 +4653,100 @@
                     : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition whitespace-nowrap';
             });
             renderAdminAnggota();
+        }
+
+       function toggleWaScheduleInputs() {
+            const mode = document.getElementById('waReminderMode')?.value || 'manual';
+            const isAuto = mode === 'auto';
+            const dateInput = document.getElementById('waReminderDate');
+            const timeInput = document.getElementById('waReminderTime');
+            const labelDate = document.getElementById('labelWaDate');
+            const labelTime = document.getElementById('labelWaTime');
+            const badge = document.getElementById('waModeStatusBadge');
+
+            if (dateInput) {
+                dateInput.disabled = !isAuto;
+                dateInput.classList.toggle('text-slate-400', !isAuto);
+                dateInput.classList.toggle('text-slate-800', isAuto);
+                dateInput.classList.toggle('border-slate-200', !isAuto);
+                dateInput.classList.toggle('border-slate-300', isAuto);
+            }
+            if (timeInput) {
+                timeInput.disabled = !isAuto;
+                timeInput.classList.toggle('text-slate-400', !isAuto);
+                timeInput.classList.toggle('text-slate-800', isAuto);
+                timeInput.classList.toggle('border-slate-200', !isAuto);
+                timeInput.classList.toggle('border-slate-300', isAuto);
+            }
+            if (labelDate) {
+                labelDate.classList.toggle('text-slate-400', !isAuto);
+                labelDate.classList.toggle('text-slate-800', isAuto);
+            }
+            if (labelTime) {
+                labelTime.classList.toggle('text-slate-400', !isAuto);
+                labelTime.classList.toggle('text-slate-800', isAuto);
+            }
+            if (badge) {
+                if (isAuto) {
+                    const tgl = dateInput?.value || waReminderConfig.tanggal || '';
+                    const jam = timeInput?.value || waReminderConfig.jam || '09:00';
+                    badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    badge.innerText = `Mode: Otomatis (${tgl ? formatShortIndoDate(tgl) : '-'} · ${jam} WIB)`;
+                } else {
+                    badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200/80';
+                    badge.innerText = 'Mode: Manual';
+                }
+            }
+        }
+
+        function populateWaScheduleForm() {
+            const modeEl = document.getElementById('waReminderMode');
+            const dateEl = document.getElementById('waReminderDate');
+            const timeEl = document.getElementById('waReminderTime');
+            if (modeEl) modeEl.value = waReminderConfig.mode || 'manual';
+            if (dateEl) dateEl.value = waReminderConfig.tanggal || '2027-01-17';
+            if (timeEl) timeEl.value = waReminderConfig.jam || '09:00';
+            toggleWaScheduleInputs();
+        }
+
+        async function handleSaveWaSchedule(e) {
+            e.preventDefault();
+            const mode = document.getElementById('waReminderMode')?.value || 'manual';
+            const tanggal = document.getElementById('waReminderDate')?.value || '';
+            const jam = document.getElementById('waReminderTime')?.value || '09:00';
+
+            if (mode === 'auto' && !tanggal) {
+                showToast('Pilih Tanggal Kirim terlebih dahulu!', 'error');
+                return;
+            }
+
+            const newConfig = { mode, tanggal, jam };
+            await withActionLock('save_wa_schedule', 'btnSaveWaSchedule', async () => {
+                const prev = { ...waReminderConfig };
+                waReminderConfig = newConfig;
+                localStorage.setItem('buku_kas_wa_schedule', JSON.stringify(waReminderConfig));
+                toggleWaScheduleInputs();
+
+                const res = await callAppsScriptPost({
+                    action: 'saveWaSchedule',
+                    waSchedule: newConfig
+                }, {
+                    rollbackFn: () => {
+                        waReminderConfig = prev;
+                        localStorage.setItem('buku_kas_wa_schedule', JSON.stringify(prev));
+                        populateWaScheduleForm();
+                    }
+                });
+
+                if (res && (res.status === 'ok' || res.status === 'success')) {
+                    showToast(
+                        mode === 'auto'
+                            ? `Jadwal otomatis disimpan (${formatShortIndoDate(tanggal)} pukul ${jam} WIB)!`
+                            : 'Mode pengingat diubah ke Manual.',
+                        'success'
+                    );
+                }
+            });
         }
 
         function renderAdminAnggota() {
