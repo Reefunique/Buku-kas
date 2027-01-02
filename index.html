@@ -3311,6 +3311,8 @@
             document.getElementById('navAdmin').className = "flex flex-col items-center justify-center w-full h-full text-brand-600 font-bold transition relative";
             document.getElementById('navBeranda').className = "flex flex-col items-center justify-center w-full h-full text-slate-400 hover:text-slate-600 font-medium transition";
             updateAdminAnggotaFilterDisplay(); syncAdminKasAwalDisplay(); populateAdminRekeningForm(); populateWaScheduleForm(); syncAdminRekPreview(); updateRealLocalCacheSize(); renderAdmin();
+        }
+
         let isAdminPinVisible = false;
         let adminAuthMode = 'login'; // 'login' | 'register' | 'change_pin'
         let activeAdminInputId = 'realPinInput';
